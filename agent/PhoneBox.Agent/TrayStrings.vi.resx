@@ -45,6 +45,9 @@
     <data xml:space="preserve" name="autostartError">
         <value>Không thể thay đổi lối tắt khởi động: {0}</value>
     </data>
+    <data xml:space="preserve" name="openFileError">
+        <value>Không thể mở {0}: {1}</value>
+    </data>
     <data xml:space="preserve" name="portTaken">
         <value>PhoneBox không thể khởi động: cổng {0} đang được {1} sử dụng. Hãy đóng chương trình đó rồi khởi động lại PhoneBox.</value>
     </data>

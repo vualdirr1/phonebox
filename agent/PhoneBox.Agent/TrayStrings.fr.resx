@@ -45,6 +45,9 @@
     <data xml:space="preserve" name="autostartError">
         <value>Impossible de modifier le raccourci de démarrage: {0}</value>
     </data>
+    <data xml:space="preserve" name="openFileError">
+        <value>Impossible d'ouvrir {0} : {1}</value>
+    </data>
     <data xml:space="preserve" name="portTaken">
         <value>PhoneBox ne peut pas démarrer : le port {0} est utilisé par {1}. Fermez ce programme, puis relancez PhoneBox.</value>
     </data>

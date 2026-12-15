@@ -45,6 +45,9 @@
     <data xml:space="preserve" name="autostartError">
         <value>Kan de snelkoppeling voor het opstarten niet wijzigen: {0}</value>
     </data>
+    <data xml:space="preserve" name="openFileError">
+        <value>Kan {0} niet openen: {1}</value>
+    </data>
     <data xml:space="preserve" name="portTaken">
         <value>PhoneBox kan niet starten: poort {0} wordt gebruikt door {1}. Sluit dat programma en start PhoneBox opnieuw.</value>
     </data>

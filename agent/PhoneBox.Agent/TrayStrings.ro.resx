@@ -45,6 +45,9 @@
     <data xml:space="preserve" name="autostartError">
         <value>Nu s-a putut modifica scurtătura de pornire: {0}</value>
     </data>
+    <data xml:space="preserve" name="openFileError">
+        <value>Nu s-a putut deschide {0}: {1}</value>
+    </data>
     <data xml:space="preserve" name="portTaken">
         <value>PhoneBox nu poate porni: portul {0} este folosit de {1}. Închide acel program și pornește din nou PhoneBox.</value>
     </data>

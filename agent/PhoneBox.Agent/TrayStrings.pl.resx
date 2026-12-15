@@ -45,6 +45,9 @@
     <data xml:space="preserve" name="autostartError">
         <value>Nie można zmienić skrótu uruchamiania: {0}</value>
     </data>
+    <data xml:space="preserve" name="openFileError">
+        <value>Nie udało się otworzyć {0}: {1}</value>
+    </data>
     <data xml:space="preserve" name="portTaken">
         <value>Nie można uruchomić PhoneBox: port {0} jest używany przez {1}. Zamknij ten program i uruchom PhoneBox ponownie.</value>
     </data>

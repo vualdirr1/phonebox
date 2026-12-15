@@ -45,6 +45,9 @@
     <data xml:space="preserve" name="autostartError">
         <value>تعذّر تغيير اختصار بدء التشغيل: ⁨{0}⁩</value>
     </data>
+    <data xml:space="preserve" name="openFileError">
+        <value>تعذّر فتح {0}: {1}</value>
+    </data>
     <data xml:space="preserve" name="portTaken">
         <value>تعذّر تشغيل PhoneBox: المنفذ ⁨{0}⁩ يستخدمه ⁨{1}⁩. أغلق هذا البرنامج ثم شغّل PhoneBox مرة أخرى.</value>
     </data>

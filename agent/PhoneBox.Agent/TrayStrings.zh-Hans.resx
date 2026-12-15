@@ -45,6 +45,9 @@
     <data xml:space="preserve" name="autostartError">
         <value>无法更改启动快捷方式: {0} .</value>
     </data>
+    <data xml:space="preserve" name="openFileError">
+        <value>无法打开 {0}：{1}</value>
+    </data>
     <data xml:space="preserve" name="portTaken">
         <value>PhoneBox 无法启动：端口 {0} 正被 {1} 占用。请关闭该程序，然后重新启动 PhoneBox。</value>
     </data>

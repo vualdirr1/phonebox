@@ -45,6 +45,9 @@
     <data xml:space="preserve" name="autostartError">
         <value>Başlangıç kısayolu değiştirilemedi: {0}</value>
     </data>
+    <data xml:space="preserve" name="openFileError">
+        <value>{0} açılamadı: {1}</value>
+    </data>
     <data xml:space="preserve" name="portTaken">
         <value>PhoneBox başlatılamıyor: {0} numaralı portu {1} kullanıyor. O programı kapatın ve PhoneBox'ı yeniden başlatın.</value>
     </data>

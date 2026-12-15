@@ -101,8 +101,8 @@ public sealed class Tray : IHostedService
         // cancelled while Windows is ending the session (no adb is started then, for at most a minute): nothing to show
         var openPanel = menu.Items.Add("", null, async (_, _) => { try { await _adb.OpenPanelAsync(); } catch (OperationCanceledException) { } });
         menu.Items.Add(new ToolStripSeparator());
-        var editConfig = menu.Items.Add("", null, (_, _) => Open("notepad.exe", AppPaths.ConfigPath));
-        var openLog = menu.Items.Add("", null, (_, _) => Open("notepad.exe", AppPaths.LogPath));
+        var editConfig = menu.Items.Add("", null, (_, _) => OpenFile(AppPaths.ConfigPath));
+        var openLog = menu.Items.Add("", null, (_, _) => OpenFile(AppPaths.LogPath));
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(autostart);
         menu.Items.Add(new ToolStripSeparator());
@@ -153,9 +153,17 @@ public sealed class Tray : IHostedService
         try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
     }
 
-    private static void Open(string app, string path)
+    private void OpenFile(string path)
     {
-        try { Process.Start(new ProcessStartInfo(app, $"\"{path}\"") { UseShellExecute = true }); } catch { }
+        if (TextFileOpener.Open(path) is not { } error) return;
+        var culture = UiCulture();
+        Warn(string.Format(culture, Text("openFileError", culture), path, error), culture);
+    }
+
+    private static void Warn(string text, CultureInfo culture)
+    {
+        var options = culture.TextInfo.IsRightToLeft ? MessageBoxOptions.RightAlign | MessageBoxOptions.RtlReading : 0;
+        MessageBox.Show(text, "PhoneBox", MessageBoxButtons.OK, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button1, options);
     }
 
     /// <summary>Adds/removes a Startup-folder shortcut (only when the user clicks the menu item).</summary>
@@ -174,9 +182,7 @@ public sealed class Tray : IHostedService
         }
         catch (Exception ex)
         {
-            var options = culture.TextInfo.IsRightToLeft ? MessageBoxOptions.RightAlign | MessageBoxOptions.RtlReading : 0;
-            MessageBox.Show(string.Format(culture, Text("autostartError", culture), ex.Message), "PhoneBox",
-                MessageBoxButtons.OK, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button1, options);
+            Warn(string.Format(culture, Text("autostartError", culture), ex.Message), culture);
         }
     }
 }

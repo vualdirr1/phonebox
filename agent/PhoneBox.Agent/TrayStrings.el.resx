@@ -45,6 +45,9 @@
     <data xml:space="preserve" name="autostartError">
         <value>Δεν ήταν δυνατή η αλλαγή της συντόμευσης εκκίνησης: {0}</value>
     </data>
+    <data xml:space="preserve" name="openFileError">
+        <value>Δεν ήταν δυνατό το άνοιγμα του {0}: {1}</value>
+    </data>
     <data xml:space="preserve" name="portTaken">
         <value>Το PhoneBox δεν μπορεί να ξεκινήσει: η θύρα {0} χρησιμοποιείται από το {1}. Κλείσε αυτό το πρόγραμμα και ξεκίνα ξανά το PhoneBox.</value>
     </data>

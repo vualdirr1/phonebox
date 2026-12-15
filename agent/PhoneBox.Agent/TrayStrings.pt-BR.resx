@@ -45,6 +45,9 @@
     <data xml:space="preserve" name="autostartError">
         <value>Não foi possível alterar o atalho de inicialização: {0}</value>
     </data>
+    <data xml:space="preserve" name="openFileError">
+        <value>Não foi possível abrir {0}: {1}</value>
+    </data>
     <data xml:space="preserve" name="portTaken">
         <value>O PhoneBox não pode iniciar: a porta {0} está sendo usada por {1}. Feche esse programa e inicie o PhoneBox novamente.</value>
     </data>

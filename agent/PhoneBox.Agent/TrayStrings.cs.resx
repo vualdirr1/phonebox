@@ -45,6 +45,9 @@
     <data xml:space="preserve" name="autostartError">
         <value>Nelze změnit spouštěcí zkratku: {0}</value>
     </data>
+    <data xml:space="preserve" name="openFileError">
+        <value>Nepodařilo se otevřít {0}: {1}</value>
+    </data>
     <data xml:space="preserve" name="portTaken">
         <value>PhoneBox nelze spustit: port {0} používá {1}. Zavřete tento program a spusťte PhoneBox znovu.</value>
     </data>
