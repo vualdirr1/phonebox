@@ -1305,6 +1305,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
           <span data-i18n="s.battery.leadMid">levels by switching the phone's power on and off. Phones cannot stop charging by themselves without root, so the power is switched</span>
           <span data-i18n-html="s.battery.leadTail">where it comes from: a <b>smart plug in Home Assistant</b> (the phone on its own charger), or two <b>shortcuts</b>, for example
           <code>uhubctl</code> for a USB hub with switchable ports. Without USB power the panel keeps running over Wi-Fi.</span></p>
+        <p id="chargeAndroid" role="status" hidden style="margin:0 0 12px;font-size:13px"></p>
         <div class="row" style="margin-bottom:12px"><label class="switch"><input type="checkbox" data-bind="charge.enabled"><span></span></label> <span data-i18n="s.battery.keepBetween">Keep the battery between</span>
           <input type="number" min="5" max="95" data-bind="charge.min" data-type="int" style="width:70px"> % <span id="chargeRangeAnd">and</span>
           <input type="number" min="10" max="100" data-bind="charge.max" data-type="int" style="width:70px"> %</div>
@@ -6286,7 +6287,13 @@ function chargeNeedsSetup() {
   if (c.method !== 'shortcuts') return !cfg.homeAssistant?.url?.trim() || !c.entity?.trim();
   return [c.onShortcut, c.offShortcut].some((id) => !id || !(cfg.shortcuts || []).some((s) => s.id === id));
 }
-function renderChargeSetup() { $('chargeSetup').hidden = !chargeNeedsSetup(); }
+/** Android limits charging on the phone itself, as the agent last read it over adb (a Pixel's 80 % limit). */
+let androidChargeLimit = false;
+function renderChargeSetup() {
+  $('chargeSetup').hidden = !chargeNeedsSetup();
+  $('chargeAndroid').hidden = !androidChargeLimit;
+  $('chargeAndroid').textContent = t(cfg?.charge?.enabled ? 's.battery.androidToo' : 's.battery.androidOnly');
+}
 function renderCharge() {
   cfg.charge ??= { enabled: false, min: 50, max: 80, method: 'ha' };
   const sc = cfg.charge.method === 'shortcuts';
@@ -6431,10 +6438,13 @@ async function chargeTest(action) {
   toast(r.ok ? tc(action === 'on' ? 'Power on' : 'Power off') : j.error || tc('Could not switch'), !r.ok);
   pollCharge();
 }
-async function pollCharge() {
-  if (!$('general').classList.contains('on')) return;
+async function pollCharge(always = false) {
+  const shown = $('general').classList.contains('on');
+  if (!always && !shown) return;
   try {
     const s = await (await fetch('/api/charge')).json();
+    if (androidChargeLimit !== !!s.androidLimit) { androidChargeLimit = !androidChargeLimit; renderChargeSetup(); refreshIndexStatus(); }
+    if (!shown) return;
     const p = s.phone;
     const age = p ? Math.round((Date.now() - p.at) / 1000) : null;
     $('chargeState').replaceChildren(...(p
@@ -7810,7 +7820,7 @@ async function load({ keepView = false } = {}) {
   // baseline is taken after they ran: otherwise a freshly loaded page already counts as unsaved, and Revert can never
   // get back to a clean state
   saved = JSON.stringify(cfg);
-  changed(); loadInfo(); loadPhones(); refreshSoundRevs();
+  changed(); loadInfo(); loadPhones(); refreshSoundRevs(); pollCharge(true); // the settings menu names Android's charge limit from any section
   // the Appearance and Control Deck cards are drawn by their editors, so the index is rebuilt once they exist
   buildIndex({ keepView }); route({ keepView });
 }
@@ -9072,6 +9082,8 @@ function statusText(card) {
   const paths = (card?.dataset.status || '').split(',').map((p) => p.trim()).filter(Boolean);
   if (!paths.length || !cfg) return '';
   if (needsSetup(card)) return t('s.idx.setup');
+  // Off would say nothing looks after the battery
+  if (card.dataset.status === 'charge.enabled' && androidChargeLimit && !cfg.charge?.enabled) return t('s.idx.android');
   const values = paths.map((p) => getPath(cfg, p));
   // A card can stand for more than one setting: the device batteries card has a switch per vendor. It is on when any
   // of them is on, and off when they are all off.

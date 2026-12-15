@@ -114,6 +114,10 @@ Last updated: 2026-11-26 (PhoneBox 0.9.30).
   memory for as long as adb lists the phone, are not written to disk or the log, and go only to this computer's local
   port (never to a phone or over Wi-Fi). The Settings › Phones card shows each phone's app version, taken from the version
   the app sends in its own requests.
+- **Android's charge limit** (Settings › Battery care): while the settings page is open, the agent asks the phone in use
+  over adb, at most every 30 seconds, whether Android limits charging itself (`settings get secure
+  charge_optimization_mode`), to say so in the settings menu. Nothing is changed on the phone, and the answer stays in
+  the agent's memory.
 - **Game library**: the Game library widget reads Steam's own files on this computer (the installed games' manifests,
   `localconfig.vdf` for when each was last played, covers from Steam's library cache, and the game running now). On
   Windows it also reads what the Epic Games Launcher (its manifests), the EA app, GOG Galaxy, Ubisoft Connect and the
