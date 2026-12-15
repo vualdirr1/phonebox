@@ -12,6 +12,9 @@ public sealed class MediaAppNameTests
     [InlineData("Claude_pzs8sxrjxfjjc", "Claude")]
     [InlineData("Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic", "Media Player")]
     [InlineData("org.videolan.vlc", "VLC")]
+    [InlineData("VideoLAN.VLC_paz6r1rewnh0a!App", "VLC")]
+    [InlineData(@"{6D809377-6AF0-444B-8957-A3773F02200E}\VideoLAN\VLC\vlc.exe", "VLC")]
+    [InlineData("Vivaldi.Q7K2VLCAEXAMPLEONLY234567Z", "Vivaldi")] // the hash only happens to hold "vlc"
     [InlineData("SomeCompany.SomePlayer!App", "SomeCompany")]
     public void KnownPlayersGetTheirNameAndOthersTheirId(string id, string expected)
         => Assert.Equal(expected, MediaAppName.Friendly(id));
