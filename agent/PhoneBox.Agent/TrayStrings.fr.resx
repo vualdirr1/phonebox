@@ -19,16 +19,16 @@
         <value>Ouvrir le panneau sur téléphone</value>
     </data>
     <data xml:space="preserve" name="editConfig">
-        <value>Edit config.json</value>
+        <value>Modifier config.json</value>
     </data>
     <data xml:space="preserve" name="openLog">
         <value>Ouvrir le journal</value>
     </data>
     <data xml:space="preserve" name="autostart">
-        <value>Commencer par Windows</value>
+        <value>Démarrer avec Windows</value>
     </data>
     <data xml:space="preserve" name="quit">
-        <value>Quittez</value>
+        <value>Quitter</value>
     </data>
     <data xml:space="preserve" name="connected">
         <value>Téléphone connecté ( {0} )</value>
