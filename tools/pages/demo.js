@@ -197,6 +197,9 @@
       // store, so a config that sets them also needs /agent/api/plugin mocked (see plugin-widget.spec.js)
       plugins: Array.isArray(c.plugins) ? c.plugins.map(({ id, rev, api, widgets }) => ({ id, rev, api, widgets })) : [],
       pluginApi: [1],
+      // translations: the user's corrections of the interface text, as text only (TranslationOverrides.ForPhone)
+      translations: Object.fromEntries(Object.entries(c.translations || {}).map(([lang, map]) =>
+        [lang, Object.fromEntries(Object.entries(map || {}).map(([key, o]) => [key, typeof o === 'string' ? o : o?.text]))])),
       pages: (c.pages || []).map((p) => ({ id: p.id, title: p.title, icon: p.icon, enabled: p.enabled !== false, subPage: p.subPage === true ? true : undefined, idleSec: p.idleSec ?? null, appearance: p.appearance ?? null,
         // like AgentConfig.ToPublic: the page's photo background options, without the folder (that stays with the agent)
         photoBg: photoBgFor(p.photoBg),

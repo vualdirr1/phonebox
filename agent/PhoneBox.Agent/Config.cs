@@ -174,6 +174,16 @@ public sealed class AgentConfig
     public ComputerTimeConfig ComputerTime { get; set; } = new();
     /// <summary>The phone's microphone, played into a virtual audio cable (Windows; off by default).</summary>
     public PhoneMicConfig PhoneMic { get; set; } = new();
+    /// <summary>The user's corrections of the shipped interface text (Settings › System › Translations), by language and
+    /// key; sent to the phones as text only (<see cref="TranslationOverrides.ForPhone"/>). Catalog and panel entries are
+    /// keyed "tc:" or "tp:" and their English text.</summary>
+    public Dictionary<string, Dictionary<string, TranslationOverride>> Translations { get; set; } = new(StringComparer.Ordinal);
+    /// <summary>Strings the user marked as translated differently on purpose (Translations › Inconsistent), by language.
+    /// Only the settings page reads them.</summary>
+    public Dictionary<string, List<string>> TranslationsIntended { get; set; } = new(StringComparer.Ordinal);
+    /// <summary>How many overrides the last read of config.json left out because they broke the rules (not saved).</summary>
+    [JsonIgnore]
+    public int TranslationsDropped { get; set; }
     /// <summary>Installed plugins the user reviewed (#40): on or off, and the hash of the files approved. Written only by
     /// the plugin store (<see cref="ConfigStore.UpdatePlugins"/>); a settings save keeps the stored value. Never sent to
     /// the phone.</summary>
@@ -232,6 +242,8 @@ public sealed class AgentConfig
         wallpaperRev = wallpaperRev?.ToString(System.Globalization.CultureInfo.InvariantCulture),
         // the uploaded custom font (null without one), for the widgets whose appearance font is "custom"
         customFont = Program.PublicFont(customFont),
+        // the user's corrections of the interface text, as text only; the panel checks them against its own English
+        translations = TranslationOverrides.ForPhone(Translations),
         soundRevs = soundRev is null ? null : new
         {
             finish = soundRev("finish")?.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -1681,6 +1693,8 @@ public sealed partial class ConfigStore(string path)
             {
                 _config = Normalize(JsonSerializer.Deserialize<AgentConfig>(File.ReadAllText(path), ReadOpts) ?? new());
                 _stamp = stamp;
+                if (_config.TranslationsDropped > 0)
+                    Console.Error.WriteLine($"config ({path}): {_config.TranslationsDropped} translation override(s) ignored: their placeholders or tags differ from the English text");
             }
             PublishSnapshotLocked();
         }
@@ -2112,6 +2126,9 @@ public sealed partial class ConfigStore(string path)
         c.Mail = MailConfig.Normalized(c.Mail);
         c.Jellyfin = JellyfinConfig.Normalized(c.Jellyfin);
         c.ComputerTime = ComputerTimeConfig.Normalized(c.ComputerTime);
+        c.Translations = TranslationOverrides.Normalized(c.Translations, out var droppedTranslations);
+        c.TranslationsDropped = droppedTranslations;
+        c.TranslationsIntended = TranslationOverrides.NormalizedIntended(c.TranslationsIntended);
         c.PhoneMic ??= new();
         var mic = c.PhoneMic;
         if (!ScrcpyAudio.MicSources.Contains(mic.Source)) mic.Source = "mic-camcorder";

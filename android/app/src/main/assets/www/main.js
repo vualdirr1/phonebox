@@ -4777,7 +4777,9 @@ function applyTheme() {
 
 export function applyDisplay() {
   const d = cfg.display || {};
-  const langChanged = I18n ? I18n.setLang(d.language || 'auto') : false;
+  // the user's corrections of the interface text (Settings › System › Translations); i18n.js checks each one again
+  const textChanged = I18n?.setOverrides ? I18n.setOverrides(cfg.translations) : false;
+  const langChanged = (I18n ? I18n.setLang(d.language || 'auto') : false) || textChanged;
   LOCALE = I18n ? I18n.getLocale() : 'en-GB';
   I18n?.applyDom();
   const theme = applyTheme();

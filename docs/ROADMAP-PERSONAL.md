@@ -12,6 +12,13 @@ with a source choice**, not one widget per vendor.
 - Battery care: says when it cannot work or when Android already limits charging, and logs a repeated failure once.
 - Tray: opens the log and `config.json` without Notepad.
 - Now playing: a browser whose id happens to contain "vlc" is no longer taken for VLC.
+- Settings › System › Translations: an editor for my own corrections of the interface text, in any language, kept in
+  `config.json` (`translations`) and sent to the phones. Each correction must keep exactly the placeholders (`{n}`) and
+  tags (`<b>`) of the English text: the agent refuses a save that breaks this, and the settings page and the panel
+  ignore such a correction and show the shipped text. Covers the dictionary keys and the catalog and panel texts keyed
+  by their English text. Filters (overridden, needs review after an update, same as English, inconsistent), find and
+  replace, import of a `translations.json` with a preview, export as `translations.json` or as a diff for a pull request.
+  Not done yet: "Show on phone" (outlining a string on the phone).
 
 ## Planned
 
