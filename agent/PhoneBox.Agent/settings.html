@@ -8538,7 +8538,8 @@ function trBuild() {
   const langSel = h('select', { id: 'trLang', onchange: (e) => { tr.lang = e.target.value; tr.shown = TR_PAGE; tr.importPlan = null; tr.resetAsk = false; trDraw(); } },
     langs.map((l) => h('option', { value: l.code, lang: l.code === 'zh' ? 'zh-Hans' : l.code }, l.nativeName)));
   const areaSel = h('select', { id: 'trArea', onchange: (e) => { tr.area = e.target.value; tr.shown = TR_PAGE; trDrawList(); } });
-  const search = h('input', { type: 'search', id: 'trSearch', placeholder: t('s.tr.searchPh'), style: { width: '100%' },
+  // built again after each save: the search that still filters the list stays in its field
+  const search = h('input', { type: 'search', id: 'trSearch', value: tr.q, placeholder: t('s.tr.searchPh'), style: { width: '100%' },
     oninput: (e) => { tr.q = e.target.value; tr.shown = TR_PAGE; trDrawList(); } });
   const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async (e) => {
     const f = e.target.files[0]; e.target.value = '';
@@ -8576,19 +8577,26 @@ function trBuild() {
 
 function renderTranslations() {
   const I18n = trI18n();
-  if (!$('trApp') || !I18n?.overrideProblem) return;
+  if (!cfg || !$('trApp') || !I18n?.overrideProblem) return; // the page is first translated before the settings are here
   const langs = I18n.LANGUAGES.filter((l) => l.code !== 'en').map((l) => l.code);
   if (!langs.includes(tr.lang)) tr.lang = langs.includes(I18n.getLang()) ? I18n.getLang() : langs.includes('fr') ? 'fr' : langs[0];
   trBuild(); // again on every load: the page's language may have changed
   // the list (thousands of strings) is drawn once the setting is on screen, not with the rest of the page
-  if (trSeen) { trDraw(); return; }
+  if (trSeen) { trDrawSoon(); return; }
   trObserver ??= new IntersectionObserver((entries) => {
     if (!entries.some((e) => e.isIntersecting) || trSeen) return;
     trSeen = true; trObserver.disconnect(); trDraw();
   });
   trObserver.observe($('trApp'));
 }
-let trSeen = false, trObserver = null;
+let trSeen = false, trObserver = null, trDrawWaits = false;
+// once the running code is done: load() renders the editors before it takes the new settings as the saved ones, and a
+// list drawn in between would still call the strings it has just saved "Not saved"
+function trDrawSoon() {
+  if (trDrawWaits) return;
+  trDrawWaits = true;
+  queueMicrotask(() => { trDrawWaits = false; trDraw(); });
+}
 
 function trRows(all) {
   const q = tr.q.trim().toLowerCase();

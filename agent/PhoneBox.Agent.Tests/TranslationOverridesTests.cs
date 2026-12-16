@@ -40,10 +40,10 @@ public sealed class TranslationOverridesTests : IDisposable
         Assert.Contains(why, TranslationOverrides.Problem(english, text));
 
     [Fact]
-    public void ATranslationIsAtMost500Characters()
+    public void ATranslationIsAtMost2000Characters()
     {
-        Assert.Null(TranslationOverrides.Problem("Hint", new string('a', 500)));
-        Assert.Contains("500", TranslationOverrides.Problem("Hint", new string('a', 501)));
+        Assert.Null(TranslationOverrides.Problem("Hint", new string('a', 2000)));
+        Assert.Contains("2000", TranslationOverrides.Problem("Hint", new string('a', 2001)));
     }
 
     [Fact]
