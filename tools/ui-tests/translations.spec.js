@@ -230,3 +230,16 @@ test('a string without a translation is listed as not translated yet until it ha
   await expect(r).toContainText('Your override');
   expect(await page.evaluate((key) => trInfo(key, trVariants()).missing, key)).toBe(false);
 });
+
+test('the filter just clicked keeps its colours under the pointer', async ({ page }) => {
+  await openEditor(page);
+  const chip = page.locator('.pal-chip[data-filter="same"]');
+  await chip.click();
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  expect(await chip.evaluate((e) => e.matches(':hover'))).toBe(true);
+  const background = (filter) => page.locator(`.pal-chip[data-filter="${filter}"]`).evaluate((e) => getComputedStyle(e).backgroundColor);
+  const hovered = await background('same');
+  await page.mouse.move(5, 5);
+  await expect.poll(() => background('same')).toBe(hovered);
+  expect(hovered).not.toBe(await background('all'));
+});
