@@ -7870,7 +7870,7 @@ function applyLanguageUi(langPref) {
   document.querySelector('[data-bind="adbPath"]').placeholder = tc('auto-detected');
   fitLeads(); // translated intros can be shorter or longer than the old text
   measureHeader(); // and the header's buttons are words too
-  if (trUi) renderTranslations(); // the editor of the translations is drawn in the page's language too
+  renderTranslations(); // the translations editor, in the page's language (its list only once it is on screen)
 }
 
 // Color scheme of this settings page: follow the system, or force light or dark. It is a per-browser
@@ -8286,7 +8286,7 @@ function renderSettings() {
   window.PhoneBoxI18n?.setOverrides?.(cfg.translations);
   if (window.PhoneBoxI18n) applyLanguageUi(cfg.display?.language || 'auto');
   else localizeCatalog();
-  renderPages(); renderDeck(); renderRules(); renderCalendars(); renderFeeds(); renderCameras(); renderConsole(); renderNetAdapters(); renderCharge(); renderTranslations(); bindForm();
+  renderPages(); renderDeck(); renderRules(); renderCalendars(); renderFeeds(); renderCameras(); renderConsole(); renderNetAdapters(); renderCharge(); bindForm();
 }
 
 async function load({ keepView = false, submitted } = {}) {
