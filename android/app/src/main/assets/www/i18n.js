@@ -17766,6 +17766,9 @@
 
   let pref = 'auto';
   let active = 'en';
+  // The user's corrections (Settings › System › Translations), by language and key: dictionary keys as they are, catalog
+  // and panel entries as "tc:" and "tp:" followed by their English text. Only those that pass overrideProblem are kept.
+  let OVERRIDES = {};
 
   try {
     const saved = localStorage.getItem('pb-lang');
@@ -17817,7 +17820,8 @@
 
   function t(key, vars) {
     const dict = STRINGS[active] || STRINGS.en;
-    let s = dict[key];
+    let s = overrideOf(key);
+    if (s === undefined) s = dict[key];
     if (s === undefined) s = STRINGS.en[key];
     if (s === undefined) return key;
     if (vars) {
@@ -17833,6 +17837,8 @@
    *  English text. The catalog itself has no keys; anything missing stays English. */
   function tc(text) {
     if (!text) return text;
+    const own = overrideOf('tc:' + text);
+    if (own !== undefined) return own;
     const dict = CATALOG[active];
     // own entries only: text such as "constructor" must not pick up Object's inherited members
     if (!dict || !Object.prototype.hasOwnProperty.call(dict, text)) return text;
@@ -17875,10 +17881,74 @@
   /** Translate a panel literal by its English text (see PANEL); anything missing stays English. */
   function tp(text) {
     if (!text) return text;
+    const own = overrideOf('tp:' + text);
+    if (own !== undefined) return own;
     const dict = PANEL[active];
     // own entries only: text such as "constructor" must not pick up Object's inherited members
     if (!dict || !Object.prototype.hasOwnProperty.call(dict, text)) return text;
     return dict[text];
+  }
+
+  // ---- translation overrides -------------------------------------------------------------------------------------
+  // A translation may be written as HTML (data-i18n-html), so an override must hold exactly the placeholders ({n}) and
+  // tags (<b>) of the English text it replaces, in any order, and nothing else that could open markup. The agent checks
+  // the same rule when it saves (TranslationOverrides.cs); this check uses the English shipped here, which a hand-edited
+  // config.json cannot change, and an override that fails it is ignored: the shipped text shows instead.
+  const OVERRIDE_TOKEN = /(\{\w+\}|<\/?[A-Za-z][^<>]*>)/;
+  const OVERRIDE_MAX = 500;
+  const overrideTokens = (text) => String(text || '').split(OVERRIDE_TOKEN).filter((_, i) => i % 2 === 1);
+  const overrideRest = (text) => String(text || '').split(OVERRIDE_TOKEN).filter((_, i) => i % 2 === 0).join('');
+  const opensMarkup = (text) => /<(?:[A-Za-z/!?]|$)/.test(text);
+  const braces = (text) => (text.match(/[{}]/g) || []).length;
+
+  /** The English text an override key stands for, or undefined when the key is not one of the interface. */
+  function englishOf(key) {
+    if (typeof key !== 'string') return undefined;
+    if (key.startsWith('tc:') || key.startsWith('tp:')) return key.length > 3 ? key.slice(3) : undefined;
+    return Object.prototype.hasOwnProperty.call(STRINGS.en, key) ? STRINGS.en[key] : undefined;
+  }
+
+  /** Why `text` cannot stand for `english`: null when it can, or { kind, tokens } (keep, remove, unclosed, long). */
+  function overrideProblem(english, text) {
+    if (typeof text !== 'string' || typeof english !== 'string') return { kind: 'unknown', tokens: [] };
+    if (text.length > OVERRIDE_MAX) return { kind: 'long', tokens: [], max: OVERRIDE_MAX };
+    const count = (list) => list.reduce((m, tok) => m.set(tok, (m.get(tok) || 0) + 1), new Map());
+    const want = count(overrideTokens(english)), have = count(overrideTokens(text));
+    const lost = [...want].filter(([tok, n]) => (have.get(tok) || 0) < n).map(([tok]) => tok);
+    if (lost.length) return { kind: 'keep', tokens: lost };
+    const extra = [...have].filter(([tok, n]) => (want.get(tok) || 0) < n).map(([tok]) => tok);
+    if (extra.length) return { kind: 'remove', tokens: extra };
+    const rest = overrideRest(text), englishRest = overrideRest(english);
+    if ((opensMarkup(rest) && !opensMarkup(englishRest)) || braces(rest) > braces(englishRest)) return { kind: 'unclosed', tokens: [] };
+    return null;
+  }
+
+  /** Install the overrides the agent sent ({ lang: { key: text } }, or the settings' { lang: { key: { text } } }).
+   *  Returns true when what the active language shows changed. */
+  function setOverrides(all) {
+    const before = JSON.stringify(OVERRIDES[active] || {});
+    const next = {};
+    if (all && typeof all === 'object') {
+      for (const [lang, map] of Object.entries(all)) {
+        if (lang === 'en' || !BY_CODE.has(lang) || !map || typeof map !== 'object') continue;
+        const kept = {};
+        for (const [key, value] of Object.entries(map)) {
+          const text = typeof value === 'string' ? value : value && typeof value.text === 'string' ? value.text : undefined;
+          if (!text) continue;
+          const english = englishOf(key);
+          if (english === undefined || overrideProblem(english, text)) continue;
+          kept[key] = text;
+        }
+        if (Object.keys(kept).length) next[lang] = kept;
+      }
+    }
+    OVERRIDES = next;
+    return JSON.stringify(OVERRIDES[active] || {}) !== before;
+  }
+
+  function overrideOf(key) {
+    const map = OVERRIDES[active];
+    return map && Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined;
   }
 
   function applyDom(root = document) {
@@ -17978,5 +18048,9 @@
     tp,
     applyDom,
     populateSelect,
+    setOverrides,
+    overrideProblem,
+    overrideTokens,
+    englishOf,
   });
 })();
