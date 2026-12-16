@@ -189,3 +189,44 @@ test('the editor opened by its own link draws its list without an error', async 
   await expect(page.locator('.tr-row').first()).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('names are not counted as strings left in English, and a string that reads the same can be marked as right', async ({ page }) => {
+  await openEditor(page);
+  const info = (key) => page.evaluate((key) => { const x = trInfo(key, trVariants()); return { missing: x.missing, same: x.same }; }, key);
+  // a name, a product and a unit: no language translates them, whatever the editor is set to
+  for (const key of ['tc:Claude', 'tc:Jellyfin', 'tp:CPU']) expect(await info(key)).toEqual({ missing: false, same: false });
+  // a French word that reads like the English one may be right: it is listed, but it is a translation
+  expect(await info('s.mqtt.payload')).toEqual({ missing: false, same: true });
+  const counts = await page.evaluate(() => { const all = trAll(); return { all: all.length, missing: all.filter((x) => x.missing).length, unshipped: all.filter((x) => x.missing && trShippedOwn('fr', x.key) !== undefined).length }; });
+  expect(counts.unshipped).toBe(0);
+  await expect(page.locator('.tr-meter-text')).toContainText(`${Math.floor((counts.all - counts.missing) / counts.all * 100)}%`);
+
+  await page.locator('.pal-chip[data-filter="same"]').click();
+  const left = async () => Number((await page.locator('.pal-chip[data-filter="same"] .pal-chip-n').textContent()).replace(/\D/g, ''));
+  const before = await left();
+  await page.locator('#trSearch').fill('s.mqtt.payload');
+  await row(page, 's.mqtt.payload').locator('[data-act="asis"]').click();
+  await expect(row(page, 's.mqtt.payload')).toHaveCount(0);
+  expect(await left()).toBe(before - 1);
+  await page.locator('#save').click();
+  await expect(page.locator('#save')).toBeDisabled();
+  expect(await page.evaluate(async () => (await (await fetch('/api/settings')).json()).translationsIntended)).toEqual({ fr: ['s.mqtt.payload'] });
+
+  // and back
+  await page.locator('.pal-chip[data-filter="all"]').click();
+  await row(page, 's.mqtt.payload').locator('[data-act="check"]').click();
+  await expect(row(page, 's.mqtt.payload')).toContainText('Same as English');
+  expect(await page.evaluate(() => cfg.translationsIntended.fr)).toBeUndefined();
+});
+
+test('a string without a translation is listed as not translated yet until it has one', async ({ page }) => {
+  await openEditor(page);
+  await page.locator('.pal-chip[data-filter="missing"]').click();
+  const key = await page.evaluate(() => trAll().find((x) => x.missing && !x.others.length && !/[{<]/.test(x.en) && /^t[cp]:[A-Z][a-z]+ [a-z ]+$/.test(x.key)).key);
+  await page.locator('#trSearch').fill(key.slice(3));
+  const r = page.locator(`.tr-row[data-key="${key}"]`);
+  await expect(r).toContainText('Not translated yet');
+  await r.locator('textarea').fill('Une traduction');
+  await expect(r).toContainText('Your override');
+  expect(await page.evaluate((key) => trInfo(key, trVariants()).missing, key)).toBe(false);
+});
