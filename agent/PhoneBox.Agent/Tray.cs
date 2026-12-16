@@ -101,8 +101,8 @@ public sealed class Tray : IHostedService
         // cancelled while Windows is ending the session (no adb is started then, for at most a minute): nothing to show
         var openPanel = menu.Items.Add("", null, async (_, _) => { try { await _adb.OpenPanelAsync(); } catch (OperationCanceledException) { } });
         menu.Items.Add(new ToolStripSeparator());
-        var editConfig = menu.Items.Add("", null, (_, _) => OpenFile(AppPaths.ConfigPath));
-        var openLog = menu.Items.Add("", null, (_, _) => OpenFile(AppPaths.LogPath));
+        var editConfig = menu.Items.Add("", null, (_, _) => OpenInEditor(AppPaths.ConfigPath));
+        var openLog = menu.Items.Add("", null, (_, _) => OpenInEditor(AppPaths.LogPath));
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(autostart);
         menu.Items.Add(new ToolStripSeparator());
@@ -153,17 +153,14 @@ public sealed class Tray : IHostedService
         try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
     }
 
-    private void OpenFile(string path)
+    /// <summary>
+    /// Opens a file in Notepad. On a computer without Notepad (it is an optional Windows feature) the file is opened with
+    /// the program Windows has for its type instead, which shows the "Open with" list when there is none.
+    /// </summary>
+    private static void OpenInEditor(string path)
     {
-        if (TextFileOpener.Open(path) is not { } error) return;
-        var culture = UiCulture();
-        Warn(string.Format(culture, Text("openFileError", culture), path, error), culture);
-    }
-
-    private static void Warn(string text, CultureInfo culture)
-    {
-        var options = culture.TextInfo.IsRightToLeft ? MessageBoxOptions.RightAlign | MessageBoxOptions.RtlReading : 0;
-        MessageBox.Show(text, "PhoneBox", MessageBoxButtons.OK, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button1, options);
+        try { Process.Start(new ProcessStartInfo("notepad.exe", $"\"{path}\"") { UseShellExecute = true }); return; } catch { }
+        try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); } catch { }
     }
 
     /// <summary>Adds/removes a Startup-folder shortcut (only when the user clicks the menu item).</summary>
@@ -182,7 +179,9 @@ public sealed class Tray : IHostedService
         }
         catch (Exception ex)
         {
-            Warn(string.Format(culture, Text("autostartError", culture), ex.Message), culture);
+            var options = culture.TextInfo.IsRightToLeft ? MessageBoxOptions.RightAlign | MessageBoxOptions.RtlReading : 0;
+            MessageBox.Show(string.Format(culture, Text("autostartError", culture), ex.Message), "PhoneBox",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button1, options);
         }
     }
 }

@@ -45,9 +45,6 @@
     <data xml:space="preserve" name="autostartError">
         <value>Could not change the startup shortcut: {0}</value>
     </data>
-    <data xml:space="preserve" name="openFileError">
-        <value>Could not open {0}: {1}</value>
-    </data>
     <data xml:space="preserve" name="portTaken">
         <value>PhoneBox can't start: port {0} is used by {1}. Close that program and start PhoneBox again.</value>
     </data>

@@ -45,9 +45,6 @@
     <data xml:space="preserve" name="autostartError">
         <value>起動ショートカットを変更できませんでした: {0}</value>
     </data>
-    <data xml:space="preserve" name="openFileError">
-        <value>{0} を開けませんでした: {1}</value>
-    </data>
     <data xml:space="preserve" name="portTaken">
         <value>PhoneBox を起動できません: ポート {0} は {1} が使用しています。そのプログラムを閉じてから、PhoneBox をもう一度起動してください。</value>
     </data>

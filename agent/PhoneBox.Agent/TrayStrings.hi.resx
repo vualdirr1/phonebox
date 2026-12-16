@@ -45,9 +45,6 @@
     <data xml:space="preserve" name="autostartError">
         <value>प्रारंभिक शॉर्टकट को बदल नहीं सका: {0}</value>
     </data>
-    <data xml:space="preserve" name="openFileError">
-        <value>{0} नहीं खोला जा सका: {1}</value>
-    </data>
     <data xml:space="preserve" name="portTaken">
         <value>PhoneBox शुरू नहीं हो सकता: पोर्ट {0} को {1} इस्तेमाल कर रहा है। उस प्रोग्राम को बंद करें और PhoneBox फिर से शुरू करें।</value>
     </data>

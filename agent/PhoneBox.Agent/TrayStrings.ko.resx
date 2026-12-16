@@ -45,9 +45,6 @@
     <data xml:space="preserve" name="autostartError">
         <value>시작 단축키를 변경할 수 없습니다.: {0}</value>
     </data>
-    <data xml:space="preserve" name="openFileError">
-        <value>{0}을(를) 열 수 없습니다: {1}</value>
-    </data>
     <data xml:space="preserve" name="portTaken">
         <value>PhoneBox를 시작할 수 없습니다: {1}이(가) 포트 {0}을(를) 사용하고 있습니다. 해당 프로그램을 닫고 PhoneBox를 다시 시작하세요.</value>
     </data>

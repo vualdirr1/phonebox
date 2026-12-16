@@ -45,9 +45,6 @@
     <data xml:space="preserve" name="autostartError">
         <value>ไม่สามารถเปลี่ยนปุ่มพิมพ์ลัดในการเริ่มการทำงานได้: {0}</value>
     </data>
-    <data xml:space="preserve" name="openFileError">
-        <value>ไม่สามารถเปิด {0}: {1}</value>
-    </data>
     <data xml:space="preserve" name="portTaken">
         <value>PhoneBox เริ่มทำงานไม่ได้: {1} ใช้พอร์ต {0} อยู่ ปิดโปรแกรมนั้นแล้วเปิด PhoneBox อีกครั้ง</value>
     </data>

@@ -45,9 +45,6 @@
     <data xml:space="preserve" name="autostartError">
         <value>No se pudo cambiar el acceso directo de inicio: {0}</value>
     </data>
-    <data xml:space="preserve" name="openFileError">
-        <value>No se pudo abrir {0}: {1}</value>
-    </data>
     <data xml:space="preserve" name="portTaken">
         <value>PhoneBox no puede iniciarse: {1} está usando el puerto {0}. Cierra ese programa y vuelve a iniciar PhoneBox.</value>
     </data>

@@ -45,9 +45,6 @@
     <data xml:space="preserve" name="autostartError">
         <value>Tak dapat mengubah jalan pintas startup: {0}</value>
     </data>
-    <data xml:space="preserve" name="openFileError">
-        <value>Tidak dapat membuka {0}: {1}</value>
-    </data>
     <data xml:space="preserve" name="portTaken">
         <value>PhoneBox tidak dapat dimulai: port {0} sedang dipakai oleh {1}. Tutup program itu, lalu mulai PhoneBox lagi.</value>
     </data>

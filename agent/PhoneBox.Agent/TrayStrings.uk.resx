@@ -45,9 +45,6 @@
     <data xml:space="preserve" name="autostartError">
         <value>Не вдалося змінити скорочення для запуску: {0}</value>
     </data>
-    <data xml:space="preserve" name="openFileError">
-        <value>Не вдалося відкрити {0}: {1}</value>
-    </data>
     <data xml:space="preserve" name="portTaken">
         <value>PhoneBox не може запуститися: порт {0} зайнятий програмою {1}. Закрийте цю програму та запустіть PhoneBox знову.</value>
     </data>

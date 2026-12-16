@@ -45,9 +45,6 @@
     <data xml:space="preserve" name="autostartError">
         <value>Impossibile modificare il collegamento di avvio: {0}</value>
     </data>
-    <data xml:space="preserve" name="openFileError">
-        <value>Impossibile aprire {0}: {1}</value>
-    </data>
     <data xml:space="preserve" name="portTaken">
         <value>PhoneBox non può avviarsi: la porta {0} è usata da {1}. Chiudi quel programma e avvia di nuovo PhoneBox.</value>
     </data>

@@ -45,9 +45,6 @@
     <data xml:space="preserve" name="autostartError">
         <value>Не удалось изменить ярлык запуска: {0}</value>
     </data>
-    <data xml:space="preserve" name="openFileError">
-        <value>Не удалось открыть {0}: {1}</value>
-    </data>
     <data xml:space="preserve" name="portTaken">
         <value>PhoneBox не может запуститься: порт {0} занят программой {1}. Закройте эту программу и запустите PhoneBox снова.</value>
     </data>

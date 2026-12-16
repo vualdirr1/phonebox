@@ -45,9 +45,6 @@
     <data xml:space="preserve" name="autostartError">
         <value>تغییر میانبر راه‌اندازی خودکار ممکن نشد: ⁨{0}⁩</value>
     </data>
-    <data xml:space="preserve" name="openFileError">
-        <value>باز کردن {0} ممکن نشد: {1}</value>
-    </data>
     <data xml:space="preserve" name="portTaken">
         <value>اجرای PhoneBox ممکن نیست: پورت ⁨{0}⁩ توسط ⁨{1}⁩ استفاده می‌شود. آن برنامه را ببندید و دوباره PhoneBox را اجرا کنید.</value>
     </data>
