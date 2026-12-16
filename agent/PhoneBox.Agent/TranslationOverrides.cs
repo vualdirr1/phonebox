@@ -24,7 +24,8 @@ public sealed class TranslationOverride
 /// </summary>
 public static partial class TranslationOverrides
 {
-    public const int MaxText = 500, MaxSource = 2000, MaxKey = 2000, MaxPerLanguage = 5000, MaxLanguages = 40;
+    // the longest shipped text has more than 1,100 characters: every one of them must fit, with room for a longer translation
+    public const int MaxText = 2000, MaxSource = 2000, MaxKey = 2000, MaxPerLanguage = 5000, MaxLanguages = 40;
 
     // a placeholder such as {n}, or a tag such as <b>, </b>, <code> or <span id="x">
     [GeneratedRegex(@"\{\w+\}|</?[A-Za-z][^<>]*>")]

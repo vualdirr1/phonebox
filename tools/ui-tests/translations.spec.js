@@ -132,3 +132,60 @@ test('an import shows what it would change before applying, and reset all asks f
   await page.locator('#revert').click();
   expect(await page.evaluate(() => Object.keys(cfg.translations.fr))).toEqual(['s.revert']);
 });
+
+test('a quote in an override stays text: it never ends an attribute of the settings page or the panel', async ({ page }) => {
+  await page.goto('/settings/');
+  // every French text at once, each with a quote followed by what would become an attribute of its own
+  const fr = await page.evaluate(() => Object.fromEntries(trKeys().map((key) => [key, { text: `${trShipped('fr', key)}" data-broken="1`, source: trEnglish(key) }])
+    .filter(([key, o]) => !trProblem(o.source, o.text))));
+  expect(Object.keys(fr).length).toBeGreaterThan(3000);
+  await seed(page, { display: { language: 'fr' }, translations: { fr }, pages: [{ id: 'm', title: 'M', enabled: true, widgets: [{ id: 'w', type: 'media', x: 0, y: 0, w: 6, h: 4 }] }] });
+  await page.goto('/settings/');
+  await expect(page.locator('#save')).toContainText('" data-broken="1');
+  await expect(page.locator('[data-broken]')).toHaveCount(0);
+  await page.goto('/panel/');
+  const swap = page.locator('.m-swap').first();
+  await expect(swap).toHaveAttribute('title', /" data-broken="1$/);
+  await expect(swap).toHaveAttribute('aria-label', /" data-broken="1$/);
+  await expect(page.locator('[data-broken]')).toHaveCount(0);
+});
+
+test('every shipped text fits in an override, so find and replace in all of them can be saved', async ({ page }) => {
+  await openEditor(page);
+  const refused = await page.evaluate(() => window.PhoneBoxI18n.LANGUAGES.filter((l) => l.code !== 'en')
+    .flatMap((l) => trKeys().filter((key) => trShipped(l.code, key).length > 2000).map((key) => `${l.code} ${key}`)));
+  expect(refused).toEqual([]);
+  await page.locator('#trReplaceBtn').click();
+  await page.locator('#trFind').fill('téléphone');
+  await page.locator('#trRepl').fill('mobile');
+  await page.locator('#trReplaceGo').click();
+  await expect(page.locator('.pal-chip[data-filter="invalid"]')).toHaveCount(0);
+  await page.locator('#save').click();
+  await expect(page.locator('#save')).toBeDisabled();
+  const longest = await page.evaluate(async () => Math.max(...Object.values((await (await fetch('/api/settings')).json()).translations.fr).map((o) => o.text.length)));
+  expect(longest).toBeGreaterThan(500);
+});
+
+test('a save keeps the search that filters the list, and its strings no longer say Not saved', async ({ page }) => {
+  await openEditor(page);
+  await page.locator('#trSearch').fill('s.revert');
+  await row(page, 's.revert').locator('textarea').fill('Tout annuler');
+  await expect(row(page, 's.revert')).toContainText('Not saved');
+  await page.locator('#save').click();
+  await expect(page.locator('#save')).toBeDisabled();
+  await expect(page.locator('#trSearch')).toHaveValue('s.revert');
+  await expect(row(page, 's.revert')).toContainText('Your override');
+  await expect(page.locator('.tr-unsaved')).toHaveCount(0);
+  const rows = await page.locator('.tr-row').count();
+  await page.locator('#trSearch').fill('');
+  expect(await page.locator('.tr-row').count()).toBeGreaterThan(rows);
+});
+
+test('the editor opened by its own link draws its list without an error', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/settings/#s/system/translations');
+  await expect(page.locator('.tr-row').first()).toBeVisible();
+  expect(errors).toEqual([]);
+});

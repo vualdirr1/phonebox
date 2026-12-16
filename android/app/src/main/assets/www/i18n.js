@@ -17895,7 +17895,7 @@
   // the same rule when it saves (TranslationOverrides.cs); this check uses the English shipped here, which a hand-edited
   // config.json cannot change, and an override that fails it is ignored: the shipped text shows instead.
   const OVERRIDE_TOKEN = /(\{\w+\}|<\/?[A-Za-z][^<>]*>)/;
-  const OVERRIDE_MAX = 500;
+  const OVERRIDE_MAX = 2000; // the longest shipped text has more than 1,100 characters
   const overrideTokens = (text) => String(text || '').split(OVERRIDE_TOKEN).filter((_, i) => i % 2 === 1);
   const overrideRest = (text) => String(text || '').split(OVERRIDE_TOKEN).filter((_, i) => i % 2 === 0).join('');
   const opensMarkup = (text) => /<(?:[A-Za-z/!?]|$)/.test(text);
