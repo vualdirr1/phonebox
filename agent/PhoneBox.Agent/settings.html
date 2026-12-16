@@ -7772,7 +7772,7 @@ function applyLanguageUi(langPref) {
   document.querySelector('[data-bind="adbPath"]').placeholder = tc('auto-detected');
   fitLeads(); // translated intros can be shorter or longer than the old text
   measureHeader(); // and the header's buttons are words too
-  if (trUi) renderTranslations(); // the editor of the translations is drawn in the page's language too
+  renderTranslations(); // the translations editor, in the page's language (its list only once it is on screen)
 }
 
 // Color scheme of this settings page: follow the system, or force light or dark. It is a per-browser
@@ -8151,7 +8151,7 @@ async function load({ keepView = false } = {}) {
   forgetDeckPics(); // the settings were just re-read: an icon may have been uploaded or removed elsewhere
   forgetPagePics(); // and so may a page's own picture
   jellyfinSavedUrl = cfg.jellyfin.url || ''; // the address the saved key belongs to
-  renderPages(); renderDeck(); renderRules(); renderCalendars(); renderFeeds(); renderCameras(); renderConsole(); renderNetAdapters(); renderCharge(); renderTranslations(); bindForm();
+  renderPages(); renderDeck(); renderRules(); renderCalendars(); renderFeeds(); renderCameras(); renderConsole(); renderNetAdapters(); renderCharge(); bindForm();
   // the editors fill in the sections and fields they own (feeds, cameras, an action's "enabled", ...), so the
   // baseline is taken after they ran: otherwise a freshly loaded page already counts as unsaved, and Revert can never
   // get back to a clean state
