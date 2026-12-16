@@ -178,7 +178,8 @@ public sealed class AgentConfig
     /// key; sent to the phones as text only (<see cref="TranslationOverrides.ForPhone"/>). Catalog and panel entries are
     /// keyed "tc:" or "tp:" and their English text.</summary>
     public Dictionary<string, Dictionary<string, TranslationOverride>> Translations { get; set; } = new(StringComparer.Ordinal);
-    /// <summary>Strings the user marked as translated differently on purpose (Translations › Inconsistent), by language.
+    /// <summary>Strings the user marked as right as they are: translated differently on purpose (Translations › Inconsistent)
+    /// or the same as in English, by language.
     /// Only the settings page reads them.</summary>
     public Dictionary<string, List<string>> TranslationsIntended { get; set; } = new(StringComparer.Ordinal);
     /// <summary>How many overrides the last read of config.json left out because they broke the rules (not saved).</summary>

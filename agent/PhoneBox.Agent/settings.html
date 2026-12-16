@@ -8262,13 +8262,30 @@ function trKeys() {
   return trKeysCache;
 }
 const trEnglish = (key) => trI18n().englishOf(key) ?? '';
-// the translation this build ships, before any override
-function trShipped(lang, key) {
+// the translation this build ships, before any override; undefined when it ships none and the English text shows
+function trShippedOwn(lang, key) {
   const I18n = trI18n();
-  const own = (map, k) => (map && Object.prototype.hasOwnProperty.call(map, k) ? map[k] : undefined);
-  if (key.startsWith('tc:')) return own(I18n.CATALOG[lang], key.slice(3)) ?? key.slice(3);
-  if (key.startsWith('tp:')) return own(I18n.PANEL[lang], key.slice(3)) ?? key.slice(3);
-  return own(I18n.STRINGS[lang], key) ?? I18n.STRINGS.en[key];
+  const catalog = key.startsWith('tc:'), panel = key.startsWith('tp:');
+  const map = (catalog ? I18n.CATALOG : panel ? I18n.PANEL : I18n.STRINGS)[lang], k = catalog || panel ? key.slice(3) : key;
+  return map && Object.prototype.hasOwnProperty.call(map, k) ? map[k] : undefined;
+}
+const trShipped = (lang, key) => trShippedOwn(lang, key) ?? trEnglish(key);
+// Names, units and codes (Claude Code, Jellyfin, USB) have nothing to translate: they are the strings that most languages
+// written in the Latin alphabet ship as they are in English. Read from the shipped translations, so there is no list of
+// names to keep up to date; the other alphabets often write a name their own way and are not asked.
+const TR_LATIN = ['tr', 'de', 'fr', 'es', 'it', 'pt', 'pt-BR', 'ro', 'nl', 'pl', 'vi', 'id', 'cs'];
+let trNamesCache = null;
+function trNames() {
+  trNamesCache ??= new Set(trKeys().filter((key) => {
+    const en = trEnglish(key);
+    let same = 0, translated = 0;
+    for (const lang of TR_LATIN) {
+      const text = trShippedOwn(lang, key);
+      if (text === en) same++; else if (text !== undefined) translated++;
+    }
+    return same >= 3 && translated * 2 <= same;
+  }));
+  return trNamesCache;
 }
 const trTokens = (s) => String(s || '').split(TR_TOKEN).filter((_, i) => i % 2 === 1);
 function trProblem(english, text) {
@@ -8326,10 +8343,14 @@ function trInfo(key, groups) {
   const edited = (savedO ? savedO.text : shipped) !== value || (!!savedO && !o);
   const count = (list) => list.reduce((m, v) => m.set(v, (m.get(v) || 0) + 1), new Map());
   const others = [...count((groups?.get(en) || []).filter(([k]) => k !== key).map(([, v]) => v))].filter(([v]) => v !== value);
+  // in English although it is no name: either nothing is shipped for this language, or a translation that reads the same
+  // ("Message" in French), which may be right. The user can say that one is (Right as it is).
+  const intended = trIntended().includes(key), english = !o && shipped === en && !trNames().has(key);
+  const missing = english && trShippedOwn(tr.lang, key) === undefined;
   return {
     key, en, shipped, value, o, stale, nowShipped, shippedChanged, review: stale || nowShipped || shippedChanged, edited,
-    err: o ? trProblem(en, o.text) : '', same: !o && shipped === en, area: trArea(key), plural: trPlural(key),
-    others, inconsistent: others.length > 0 && !trIntended().includes(key),
+    err: o ? trProblem(en, o.text) : '', missing: missing && !intended, same: english && !missing && !intended, area: trArea(key), plural: trPlural(key),
+    others, inconsistent: others.length > 0 && !intended, kept: intended && (english || others.length > 0),
   };
 }
 const trAll = () => { const g = trVariants(); return trKeys().map((k) => trInfo(k, g)); };
@@ -8366,22 +8387,22 @@ function trUndo(key) {
   if (!Object.keys(map).length) delete cfg.translations[tr.lang];
   changed();
 }
-function trSetIntended(key) {
+function trSetIntended(key, on = true) {
   cfg.translationsIntended ??= {};
-  cfg.translationsIntended[tr.lang] = [...new Set([...(cfg.translationsIntended[tr.lang] || []), key])].sort();
+  const keys = new Set(cfg.translationsIntended[tr.lang] || []);
+  if (on) keys.add(key); else keys.delete(key);
+  if (keys.size) cfg.translationsIntended[tr.lang] = [...keys].sort(); else delete cfg.translationsIntended[tr.lang];
   changed();
 }
 
-// the strings a language ships in English, worked out once per language (the dictionaries do not change)
-const trSameCache = new Map();
+// the strings a language ships no translation of, worked out once per language (the dictionaries do not change)
+const trMissingCache = new Map();
 function trCoverage(lang) {
   const keys = trKeys();
-  if (!trSameCache.has(lang)) trSameCache.set(lang, new Set(keys.filter((k) => trShipped(lang, k) === trEnglish(k))));
-  const sameShipped = trSameCache.get(lang);
-  const own = cfg.translations?.[lang] || {};
-  let same = sameShipped.size;
-  for (const k of Object.keys(own)) if (sameShipped.has(k)) same--;
-  return { pct: Math.floor((keys.length - same) / keys.length * 100), overrides: Object.keys(own).length };
+  if (!trMissingCache.has(lang)) trMissingCache.set(lang, new Set(keys.filter((k) => trShippedOwn(lang, k) === undefined && !trNames().has(k))));
+  const missing = trMissingCache.get(lang), own = cfg.translations?.[lang] || {};
+  const done = new Set([...Object.keys(own), ...(cfg.translationsIntended?.[lang] || [])].filter((k) => missing.has(k)));
+  return { pct: Math.floor((keys.length - missing.size + done.size) / keys.length * 100), overrides: Object.keys(own).length };
 }
 
 function trBuild() {
@@ -8456,6 +8477,7 @@ function trRows(all) {
   return all.filter((r) => {
     if (tr.filter === 'override' && !r.o) return false;
     if (tr.filter === 'review' && !r.review) return false;
+    if (tr.filter === 'missing' && !r.missing) return false;
     if (tr.filter === 'same' && !r.same) return false;
     if (tr.filter === 'invalid' && !r.err) return false;
     if (tr.filter === 'inconsistent' && !r.inconsistent) return false;
@@ -8467,18 +8489,18 @@ function trRows(all) {
 function trDraw() { trUi.langSel.value = tr.lang; trDrawList(); trDrawExport(); trDrawReplace(); trDrawImport(); }
 
 function trDrawStats(all) {
-  const n = { all: all.length, override: 0, review: 0, same: 0, invalid: 0, inconsistent: 0 };
-  for (const r of all) { if (r.o) n.override++; if (r.review) n.review++; if (r.same) n.same++; if (r.err) n.invalid++; if (r.inconsistent) n.inconsistent++; }
+  const n = { all: all.length, override: 0, review: 0, missing: 0, same: 0, invalid: 0, inconsistent: 0 };
+  for (const r of all) { if (r.o) n.override++; if (r.review) n.review++; if (r.missing) n.missing++; if (r.same) n.same++; if (r.err) n.invalid++; if (r.inconsistent) n.inconsistent++; }
   if (tr.filter === 'invalid' && !n.invalid) tr.filter = 'all'; // nothing left to fix: back to every string
-  const pct = Math.floor((all.length - n.same) / all.length * 100);
+  const pct = Math.floor((all.length - n.missing) / all.length * 100);
   for (const opt of trUi.langSel.options) {
     const lang = trI18n().LANGUAGES.find((l) => l.code === opt.value);
     const c = trCoverage(opt.value);
     opt.textContent = c.overrides ? t('s.tr.langOptionOv', { lang: lang.nativeName, p: c.pct, o: c.overrides }) : t('s.tr.langOption', { lang: lang.nativeName, p: c.pct });
   }
-  const own = all.length - n.same - n.override;
+  const own = all.length - n.missing - n.override;
   trUi.meterText.replaceChildren(
-    h('span', {}, t('s.tr.stats', { n: all.length.toLocaleString(), o: n.override, s: n.same })),
+    h('span', {}, t('s.tr.stats', { n: all.length.toLocaleString(), o: n.override, s: n.missing })),
     h('span', {}, t('s.tr.coverage', { p: pct })));
   trUi.meter.replaceChildren(
     h('i', { style: { width: (own / all.length * 100) + '%', background: 'var(--accent)' } }),
@@ -8486,7 +8508,7 @@ function trDrawStats(all) {
   const chip = (id, label) => h('button', { type: 'button', class: 'pal-chip', 'data-filter': id, 'aria-pressed': String(tr.filter === id),
     onclick: () => { tr.filter = id; tr.shown = TR_PAGE; trDrawList(); } }, label, h('span', { class: 'pal-chip-n' }, n[id].toLocaleString()));
   trUi.chips.replaceChildren(chip('all', t('s.tr.f.all')), chip('override', t('s.tr.f.override')), chip('review', t('s.tr.f.review')),
-    chip('same', t('s.tr.f.same')), chip('inconsistent', t('s.tr.f.inconsistent')), ...(n.invalid || tr.filter === 'invalid' ? [chip('invalid', t('s.tr.f.invalid'))] : []));
+    chip('missing', t('s.tr.f.missing')), chip('same', t('s.tr.f.same')), chip('inconsistent', t('s.tr.f.inconsistent')), ...(n.invalid || tr.filter === 'invalid' ? [chip('invalid', t('s.tr.f.invalid'))] : []));
   const areas = new Map();
   for (const r of all) { const a = areas.get(r.area.id) || areas.set(r.area.id, { label: r.area.label, n: 0 }).get(r.area.id); a.n++; }
   const order = [...areas].sort((x, y) => (x[0].startsWith('w:') - y[0].startsWith('w:')) || x[1].label.localeCompare(y[1].label));
@@ -8533,7 +8555,7 @@ function trRow(r, next) {
     ta.setAttribute('aria-invalid', String(!!x.err));
     const badge = x.stale ? h('span', { class: 'tr-badge rv' }, t('s.tr.b.englishChanged')) : x.shippedChanged ? h('span', { class: 'tr-badge rv' }, t('s.tr.b.shippedChanged'))
       : x.nowShipped ? h('span', { class: 'tr-badge' }, t('s.tr.b.nowShipped')) : x.o ? h('span', { class: 'tr-badge ov' }, t('s.tr.b.yours'))
-      : x.same ? h('span', { class: 'tr-badge en' }, t('s.tr.f.same')) : h('span', { class: 'tr-badge' }, t('s.tr.b.shipped'));
+      : x.missing ? h('span', { class: 'tr-badge en' }, t('s.tr.f.missing')) : x.same ? h('span', { class: 'tr-badge' }, t('s.tr.f.same')) : h('span', { class: 'tr-badge' }, t('s.tr.b.shipped'));
     // only worth a word when the text may no longer fit where the English does (a tile, a button)
     const longer = x.en.length && x.value.length > x.en.length * 1.3 + 4;
     meta.replaceChildren(badge, x.edited ? h('span', { class: 'tr-unsaved' }, t('s.tr.notSaved')) : '', h('span', { style: { flex: '1' } }),
@@ -8543,6 +8565,8 @@ function trRow(r, next) {
     if (x.o) acts.append(h('button', { class: 'btn sm', type: 'button', 'data-act': 'reset', onclick: () => { trSet(x.key, ''); ta.value = trValue(x.key); drawBack(); refresh(true); } },
       x.nowShipped ? t('s.tr.remove') : x.shippedChanged ? t('s.tr.useNew') : t('s.tr.reset')));
     if (x.edited) acts.append(h('button', { class: 'btn sm', type: 'button', 'data-act': 'undo', title: t('s.tr.undoTitle'), onclick: () => { trUndo(x.key); ta.value = trValue(x.key); drawBack(); refresh(true); } }, t('s.tr.undo')));
+    if (x.missing || x.same) acts.append(h('button', { class: 'btn sm', type: 'button', 'data-act': 'asis', onclick: () => { trSetIntended(x.key); trDrawList(); } }, t('s.tr.asIs')));
+    if (x.kept) acts.append(h('button', { class: 'btn sm', type: 'button', 'data-act': 'check', onclick: () => { trSetIntended(x.key, false); trDrawList(); } }, t('s.tr.checkAgain')));
     const update = x.shippedChanged ? h('div', { class: 'tr-was' }, h('b', {}, t('s.tr.shippedWas')), t('s.tr.was'), ' ', h('s', {}, x.o.shipped), h('br'), t('s.tr.now'), ' ', trMarked(x.shipped))
       : x.nowShipped ? h('div', { class: 'tr-incon' }, t('s.tr.nowShippedHint')) : '';
     const incon = x.inconsistent ? h('div', { class: 'tr-incon' },

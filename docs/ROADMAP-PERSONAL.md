@@ -16,8 +16,9 @@ with a source choice**, not one widget per vendor.
   `config.json` (`translations`) and sent to the phones. Each correction must keep exactly the placeholders (`{n}`) and
   tags (`<b>`) of the English text: the agent refuses a save that breaks this, and the settings page and the panel
   ignore such a correction and show the shipped text. Covers the dictionary keys and the catalog and panel texts keyed
-  by their English text. Filters (overridden, needs review after an update, same as English, inconsistent), find and
-  replace, import of a `translations.json` with a preview, export as `translations.json` or as a diff for a pull request.
+  by their English text. Filters (overridden, needs review after an update, not translated yet, same as English,
+  inconsistent): names such as Claude Code or Jellyfin are left out of both English lists. Find and replace, import of a
+  `translations.json` with a preview, export as `translations.json` or as a diff for a pull request.
   Not done yet: "Show on phone" (outlining a string on the phone).
 
 ## Planned
