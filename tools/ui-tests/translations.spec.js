@@ -32,11 +32,13 @@ test('saved overrides change the settings page and the panel, and broken ones sh
   await expect(page.locator('#save')).toHaveText('Sauvegarder maintenant');
   const settings = await page.evaluate(() => ({
     hint: document.querySelector('[data-i18n-html="s.cal.hint"]').innerHTML,
+    shippedHint: window.PhoneBoxI18n.STRINGS.fr['s.cal.hint'],
     clock: window.PhoneBoxI18n.tc('Clock'),
     imgs: document.querySelectorAll('img[src="x"]').length,
     pwned: window.__pwned,
   }));
-  expect(settings.hint).toContain('<b>Agenda</b>'); // the shipped French text, with its own tags
+  expect(settings.hint).toBe(settings.shippedHint); // the shipped French text, with its own tags
+  expect(settings.hint).toContain('<b>');
   expect(settings.clock).toBe('Horloge');
   expect(settings.imgs).toBe(0);
   expect(settings.pwned).toBeUndefined();
