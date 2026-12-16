@@ -89,7 +89,7 @@ export const $ = (id) => document.getElementById(id);
 // The native bridge (window.Android) is in every frame, sandboxed widgets included, so each call carries a key that only
 // the panel's own frames receive (MainActivity.bridgeKey). This wrapper adds it.
 const BRIDGE = ['battery', 'buzz', 'buzzAtStrength', 'haptic', 'is24Hour', 'pcs', 'connectionSettings', 'selectPc', 'forgetPc', 'setPcLook', 'setBrightness', 'setHomeScreen', 'setOrientation',
-  'setPinned', 'setVolumeKeys', 'graphics', 'setGraphics', 'setStandby', 'setHostLocked', 'setLanguage', 'transport', 'sensors', 'version', 'canListen', 'listen', 'stopListening', 'cancelListening', 'trackpad', 'canWake', 'wakePc', 'openBridge', 'openPhoneMedia', 'phoneMedia', 'phoneMediaArt', 'phoneMediaControl', 'phoneMediaPlayers', 'phoneMediaPlayerIcon', 'selectPhoneMediaPlayer', 'openPhoneMediaPlayer', 'phoneQueue', 'phoneQueuePlay', 'phoneAudio', 'phoneVolume', 'phoneMute', 'openGitHubPullRequest', 'nextAlarm', 'openAlarms', 'setTorch',
+  'setPinned', 'setVolumeKeys', 'graphics', 'setGraphics', 'setStandby', 'setHostLocked', 'setLanguage', 'transport', 'sensors', 'version', 'canListen', 'listen', 'stopListening', 'cancelListening', 'trackpad', 'canWake', 'wakePc', 'openBridge', 'openPhoneMedia', 'phoneMedia', 'phoneMediaArt', 'phoneMediaControl', 'phoneMediaPlayers', 'phoneMediaPlayerIcon', 'selectPhoneMediaPlayer', 'openPhoneMediaPlayer', 'setPhoneMediaPlayerOrder', 'phoneQueue', 'phoneQueuePlay', 'phoneAudio', 'phoneVolume', 'phoneMute', 'openGitHubPullRequest', 'nextAlarm', 'openAlarms', 'setTorch',
   'phoneApps', 'launchApp', 'updateApp', 'postHaVoice', 'cancelHaVoice', 'speakHaVoice', 'stopHaVoice', 'systemTheme', 'pluginRecovery'];
 export const bridge = typeof Android === 'undefined' ? null : Object.fromEntries(BRIDGE.filter((m) => typeof Android[m] === 'function')
   .map((m) => [m, (...args) => Android[m](window.__phoneboxKey || '', ...args)]));
@@ -676,10 +676,21 @@ function toastInert(t) {
   if (document.activeElement === t) t.blur();
 }
 
+/** A computer notification's small picture: the agent sends a base64 PNG, drawn from a data URI so nothing is fetched.
+ *  Anything that isn't plain base64 of a plausible size is ignored (the note is shown without a picture). */
+export function notePic(b64, cls = 'n-pic') {
+  if (typeof b64 !== 'string' || b64.length < 40 || b64.length > 44_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) return null;
+  const img = document.createElement('img');
+  img.className = cls;
+  img.alt = '';
+  img.src = 'data:image/png;base64,' + b64;
+  return img;
+}
+
 // `seconds` is how long the toast stays up (at least 1). Infinity keeps it until it is tapped or another toast replaces
 // it (the finished toast's "Until tapped", #1164): such a toast takes taps even without an `onTap`, and a tap on it with
 // nothing to open dismisses it. Any finite value keeps the timer every other caller has always had.
-export function toast(msg, kind = '', title = '', seconds = 2.6, onTap = null) {
+export function toast(msg, kind = '', title = '', seconds = 2.6, onTap = null, pic = null) {
   const t = $('toast');
   const sticky = seconds === Infinity;
   if (foldSummary) foldSummary();
@@ -688,7 +699,7 @@ export function toast(msg, kind = '', title = '', seconds = 2.6, onTap = null) {
   // keeps the bare text node, which is what its ellipsis was written for.
   const msgSpan = onTap
     ? h('span', 'tmsg-row', icon(ic, 'm'), h('span', 'tmsg', msg), icon('chevron-down', 'tchev'))
-    : h('span', null, icon(ic, 'm'), msg);
+    : h('span', null, pic || icon(ic, 'm'), msg);
   t.replaceChildren(...(title ? [h('b', null, rich(title)), msgSpan] : [msgSpan]));
   t.className = 'toast on ' + kind + (onTap || sticky ? ' tap' : '');
   // assigned rather than added, so the callers that pass no handler cannot inherit one from the toast before them;
@@ -1176,14 +1187,28 @@ export async function runShortcut(btn, id, hold = false) {
   setTimeout(() => btn.classList.remove('ok', 'err'), 900);
 }
 
+/** What goes in a key's icon box. With iconStyle "tile" a single emoji we have a line icon for becomes that icon on a
+ *  rounded tile in the key's colour (drawn here, so every platform shows the same); anything else (text, an emoji with no
+ *  line icon, several emoji) stays as `rich` draws it. */
+export function keyGlyph(s) {
+  const name = s.iconStyle === 'tile' ? emojiIcon(s.icon) : undefined;
+  if (!name) return s.icon ? rich(s.icon) : '•';
+  const tile = h('span', 'k-tilebg', icon(name));
+  tile.style.setProperty('--k', s.color || '#6b7280'); // the tile's own, so a cycle key's tile follows the face it shows
+  tile.style.setProperty('--k-fg', window.PhoneBoxTileFg ? window.PhoneBoxTileFg(s.color) : '#fff');
+  return tile;
+}
+const isTile = (g) => g instanceof Element && g.classList.contains('k-tilebg');
+
 const ICON_SIZES = new Set(['m', 'l', 'max']); // the agent only sends these; anything else is ignored, never a bad class token
 const ICON_SIZE_CLASSES = [...ICON_SIZES].map((z) => 'k-isz-' + z);
 
 /** A shortcut key. The Big button's options: with `cover`, a picture the user uploaded becomes the key's background
  *  instead of the centred icon; without `label`, the key shows no name (screen readers still get it). */
 export function keyButton(s, { cover = false, label = true } = {}) {
-  const icon = h('span', 'k-icon', s.icon ? rich(s.icon) : '•');
-  const b = h('button', 'key' + (s.toggle ? ' toggle' : '') + (s.cycle ? ' cycle' : '') + (label ? '' : ' k-nolabel'), icon, h('span', 'k-label', s.label));
+  const glyph = keyGlyph(s);
+  const icon = h('span', 'k-icon', glyph);
+  const b = h('button', 'key' + (isTile(glyph) ? ' k-tile' : '') + (s.toggle ? ' toggle' : '') + (s.cycle ? ' cycle' : '') + (label ? '' : ' k-nolabel'), icon, h('span', 'k-label', s.label));
   // The agent accepts a blank label, and a filled key hides its icon, so the id keeps the button named when no text
   // is shown; visible text names it otherwise.
   const name = String(s.label || '').trim();
@@ -1232,11 +1257,13 @@ export function setKeyFace(b, s, cover = false) {
   b._panelPictureAttempt = null;
   b.dataset.face = s.id === b.dataset.id ? '' : s.id;
   b.querySelectorAll('.k-bg, .k-shade').forEach((n) => n.remove());
-  b.classList.remove('k-cover', ...ICON_SIZE_CLASSES);
+  b.classList.remove('k-cover', 'k-tile', ...ICON_SIZE_CLASSES);
   if (ICON_SIZES.has(s.iconSize)) b.classList.add('k-isz-' + s.iconSize);
   const icon = b.querySelector('.k-icon');
   icon.classList.remove('k-icon-img', 'k-icon-up');
-  icon.replaceChildren(s.icon ? rich(s.icon) : '•');
+  const glyph = keyGlyph(s);
+  b.classList.toggle('k-tile', isTile(glyph));
+  icon.replaceChildren(glyph);
   b.querySelector('.k-label').textContent = s.label;
   // a key that had no visible name is named by its id; the name follows the face
   if (b.hasAttribute('aria-label')) b.setAttribute('aria-label', String(s.label || '').trim() || s.id);
@@ -1250,6 +1277,7 @@ function applyShortcutIcon(b, icon, id, rev, cover, upload) {
   // The WebView keeps decoded pictures by URL (#1346). The revision changes when settings replace or remove the picture.
   const url = `${API}/shortcuts/icon?id=${encodeURIComponent(id)}&v=${encodeURIComponent(String(rev))}`;
   loadPanelPicture(b, url, (img, asCover) => {
+    b.classList.remove('k-tile'); // a picture is not drawn on a tile: the key keeps its own colour (it stays if the picture fails)
     if (asCover) {
       img.className = 'k-bg';
       img.alt = '';
@@ -1532,11 +1560,12 @@ export function effectiveMedia(fromAgentState, fresh = true) {
   return r.media;
 }
 export const phoneMediaControl = (action, ms) => { try { return !!bridge?.phoneMediaControl?.(action, ms || 0); } catch (_) { return false; } };
-let phonePlayersAt = -1e9, phonePlayersNow = [];
+let phonePlayersAt = -1e9, phonePlayersNow = [], phonePlayersRead = false;
 const phonePlayerIcons = new Map();
 export const phoneMediaPlayers = () => {
   const now = performance.now();
   if (now - phonePlayersAt < 3000 && now >= phonePlayersAt) return phonePlayersNow;
+  phonePlayersRead = true;
   try {
     const j = bridge?.phoneMediaPlayers?.();
     const parsed = j ? JSON.parse(j) : [];
@@ -1545,6 +1574,13 @@ export const phoneMediaPlayers = () => {
   phonePlayersAt = now;
   return phonePlayersNow;
 };
+function refreshPhonePlayersOnWake() {
+  if (!phonePlayersRead || !bridge?.phoneMediaPlayers) return;
+  const sig = (list) => list.map((p) => `${p.pkg}:${p.name || ''}:${p.playing ? 1 : 0}:${p.paused ? 1 : 0}:${p.selected ? 1 : 0}:${p.pinned ? 1 : 0}`).join('\n');
+  const prev = sig(phonePlayersNow);
+  phonePlayersAt = -1e9;
+  if (sig(phoneMediaPlayers()) !== prev) emit('state');
+}
 export const phoneMediaPlayerIcon = (pkg) => {
   if (!pkg) return '';
   if (phonePlayerIcons.has(pkg)) return phonePlayerIcons.get(pkg);
@@ -1560,6 +1596,17 @@ export const selectPhoneMediaPlayer = (pkg) => {
 export const openPhoneMediaPlayer = (pkg = '') => {
   try { return !!bridge?.openPhoneMediaPlayer?.(pkg || ''); } catch (_) { return false; }
 };
+export const setPhoneMediaPlayerOrder = (pkgs) => {
+  if (!Array.isArray(pkgs) || !pkgs.length) return false;
+  const clean = pkgs.filter((p) => typeof p === 'string' && p.length > 0);
+  if (!clean.length) return false;
+  const byPkg = new Map(phonePlayersNow.map((p) => [p.pkg, p]));
+  const reordered = clean.map((pkg) => byPkg.get(pkg)).filter(Boolean);
+  for (const p of phonePlayersNow) if (!clean.includes(p.pkg)) reordered.push(p);
+  if (reordered.length) phonePlayersNow = reordered;
+  phonePlayersAt = -1e9;
+  try { return !!bridge?.setPhoneMediaPlayerOrder?.(clean.join(',')); } catch (_) { return false; }
+};
 // the volume row follows the song shown: the phone's own media volume for the phone's song, the computer's otherwise
 // a bridge call every second the widget redraws would be wasteful: the reading is kept for a few seconds, and dropped when the panel changes it
 let audioAt = -1e9, audioNow = null;
@@ -1570,6 +1617,7 @@ export const phoneAudio = () => {
   audioAt = now;
   return audioNow;
 };
+export const invalidatePhoneAudio = () => { audioAt = -1e9; };
 export const phoneVolume = (percent) => { audioAt = -1e9; try { return !!bridge?.phoneVolume?.(percent); } catch (_) { return false; } };
 export const phoneMute = () => { audioAt = -1e9; try { return !!bridge?.phoneMute?.(); } catch (_) { return false; } };
 export const phoneMediaArt = (id) => { try { return bridge?.phoneMediaArt?.(id) || ''; } catch (_) { return ''; } };
@@ -1708,6 +1756,7 @@ export const Q_STYLE = {
   minimax: { color: '#f472b6', light: '#831843', logo: '◆' },
   cline: { color: '#7dd3fc', light: '#075985', logo: '⬡' },
   vibe: { color: '#9b59b6', light: '#6c3483', logo: '◇' },
+  kiro: { color: '#a78bfa', light: '#5b21b6', logo: 'ᗣ' },
 };
 
 export function fmtReset(ts) {
@@ -2072,11 +2121,13 @@ export function handleNotify(d) {
   // the computer's summary of notifications held back by its burst limit, in this phone's language
   if (d.source === 'computer' && Number.isInteger(d.more) && d.more > 0 && typeof d.app === 'string')
     d = { ...d, title: t('computerNotifications.more', { n: d.more, app: d.app }) };
-  toast(d.text || '', level, d.title || '', d.seconds || 5);
+  // only the computer's own notifications carry a picture; a webhook's is not kept, so saved notes stay small
+  const picture = d.source === 'computer' ? d.icon : null;
+  toast(d.text || '', level, d.title || '', d.seconds || 5, null, notePic(picture, 'n-pic toast-pic'));
   if (d.vibrate !== false) buzz(level === 'err' ? '0,90,90,90,90,160' : '0,70,110,70');
   const isComputer = d.source === 'computer';
   const note = { title: d.title || '', text: d.text || '', level: d.level || 'info', at: Date.now() };
-  if (isComputer) note.transient = true;
+  if (isComputer) { note.transient = true; if (notePic(picture)) note.icon = picture; }
   D.notes.unshift(note);
   // up to 30 saved notes and, apart from them, up to 30 of the computer's session-only ones
   const result = [];
@@ -2225,7 +2276,12 @@ export function renderApproval() {
   // the card wears the agent's own glyph: OpenCode's diamond (as on the sessions widget), Codex's circle, Claude's asterisk, Vibe's star
   $('apLogo').textContent = sourceKind === 'opencode' ? '◈' : sourceKind === 'codex' ? '◎' : sourceKind === 'claude' ? '✳' : sourceKind === 'vibe' ? '✦' : sourceKind === 'workbuddy' ? '❖' : '◆';
   $('apLogo').className = `ap-logo ${sourceKind}`;
-  $('apSource').textContent = source;
+  // Claude Code on another machine: the machine's name (from the key it asked with, set on the PC) and a remote mark,
+  // so a request from a server never reads as one from this PC
+  const machine = typeof a.machine === 'string' && a.machine ? a.machine : '';
+  $('apSource').textContent = machine ? `${source} · ${machine}` : source;
+  $('apRemote').textContent = machine ? t('panel.remote') : '';
+  $('apRemote').hidden = !machine;
   $('apProject').textContent = a.project || a.session || '';
   // a long path keeps its end, which tells projects apart; the whole path is in the title
   $('apCwd').textContent = (a.cwd || '').length > 140 ? '…' + a.cwd.slice(-139) : (a.cwd || '');
@@ -3029,7 +3085,9 @@ export function buildDots() {
 
 /** A widget that hides itself (box.hidden, like the Discord bar outside a voice channel) gives its cells away: the
  *  widgets right below it whose columns lie within its own grow up into its rows; with none below, the ones right above
- *  grow down. Shown again, all go back to their own cells (every call starts again from each widget's own place). */
+ *  grow down. A widget with a "Give its space to" option (Lyrics, Notifications, Agenda, Next up) can name a side instead:
+ *  the widgets right beside it whose rows lie within its own then grow sideways into its columns. Shown again, all go
+ *  back to their own cells (every call starts again from each widget's own place). */
 export function reflowPage(pi) {
   const items = mounted.filter((m) => m.pi === pi);
   const area = new Map(items.map((m) => [m, { ...m.ctx.at }]));
@@ -3042,15 +3100,29 @@ export function reflowPage(pi) {
     left = left.filter((gone) => {
       const g = gone.ctx.at;
       const inside = (a) => a.x >= g.x && a.x + a.w <= g.x + g.w;
-      const below = shown.filter((m) => inside(area.get(m)) && area.get(m).y === g.y + g.h);
-      const above = shown.filter((m) => inside(area.get(m)) && area.get(m).y + area.get(m).h === g.y);
-      for (const m of below.length ? below : above) {
-        const a = area.get(m);
-        if (below.length) a.y = g.y;
-        a.h += g.h;
+      const rowsInside = (a) => a.y >= g.y && a.y + a.h <= g.y + g.h;
+      const at = (m) => area.get(m);
+      const sides = {
+        below: shown.filter((m) => inside(at(m)) && at(m).y === g.y + g.h),
+        above: shown.filter((m) => inside(at(m)) && at(m).y + at(m).h === g.y),
+        before: shown.filter((m) => rowsInside(at(m)) && at(m).x + at(m).w === g.x), // the grid is left to right in every language
+        after: shown.filter((m) => rowsInside(at(m)) && at(m).x === g.x + g.w),
+      };
+      const give = gone.ctx.o?.giveTo;
+      const order = give === 'left' || give === 'right'
+        ? [give === 'left' ? 'before' : 'after', 'below', 'above']
+        : ['below', 'above'];
+      const side = order.find((k) => sides[k].length);
+      if (!side) return true;
+      for (const m of sides[side]) {
+        const a = at(m);
+        if (side === 'below') { a.y = g.y; a.h += g.h; }
+        else if (side === 'above') a.h += g.h;
+        else if (side === 'after') { a.x = g.x; a.w += g.w; }
+        else a.w += g.w;
       }
-      if (below.length || above.length) { moved = true; return false; }
-      return true;
+      moved = true;
+      return false;
     });
   }
   for (const m of items) { const a = area.get(m); m.ctx.box.style.gridArea = `${a.y + 1} / ${a.x + 1} / span ${a.h} / span ${a.w}`; }
@@ -3953,7 +4025,7 @@ pager.addEventListener('touchstart', (e) => {
 }, { passive: true });
 
 // the last place the finger was seen, for a swipe whose end comes as a touchcancel (#651)
-const heldDrag = () => !!volDragging || !!pager.querySelector('.bar.scrubbing');
+const heldDrag = () => !!volDragging || !!pager.querySelector('.bar.scrubbing, .m-phone-players.reordering');
 pager.addEventListener('touchmove', (e) => {
   if (!swipeTracking || e.touches.length !== 1) return;
   if (heldDrag()) { swipeTracking = false; return; } // a scrub or a volume drag armed under this finger: no wrap
@@ -5100,6 +5172,7 @@ document.addEventListener('visibilitychange', () => {
 });
 // what the paused panel skipped is fetched at once, not at the next interval
 function wokeUp() {
+  refreshPhonePlayersOnWake();
   if (!online) return;
   loadConfig(); loadPush(); loadApprovals();
   watchMedia(true);

@@ -1,9 +1,9 @@
-import { $, API, D, LEVEL_COLOR, alarmWake, isWorkBuddyApproval, approvals, lightOf, phoneMediaArt, phoneMediaControl, phoneMediaPlayers, phoneMediaPlayerIcon, selectPhoneMediaPlayer, openPhoneMediaPlayer, phoneAudio, phoneMute, phoneVolume, resolveMedia, setMediaChoice, LOCALE, mediaHtml, METRICS, PANEL_HEADERS, PREVIEW, Q_STYLE, S_ORDER, agentClock, ago, api, bridge, averageColor, buildLayout, buzz, cfg, chime, cfgVersion, chart, whiteChartDash, color, cssVar, currentProcessesSort, emit, fillIcon, fmtClock, clockPeriod, fmtDur, fmtHM, fmtMem, fmtReset, fmtTime, fmtValue, gotoProcesses, gpuMem, gpusOf, h, en, haptic, hasProcessesPage, hist, hour12, icon, keyButton, setKeyFace, labelled, levelOf, mediaPosMs, metricText, online, openSheet, paceInfo, pad, prRow, pushView, quotaProviders, quotaWanted, r1, swapGb, registerProcessesSorter, renderStatus, ringSvg, setArtColor, configMark, configReadSince, localWriteStored, setMediaState, setVolDragging, shortDur, shortGpu, cpuModel, cpuSensors, gpuFan, gpuPower, store, t, tick, toast, volDragging, wxBlock, wxDeg, wxIcon, emo, rich, tp, tpv, quotaText, providersFor, pages, curPage, mainCount, gotoPageRef, tapPlayPause, endPlayHold, seekMedia } from '../main.js';
+import { $, API, D, LEVEL_COLOR, alarmWake, isWorkBuddyApproval, approvals, lightOf, phoneMediaArt, phoneMediaControl, phoneMediaPlayers, phoneMediaPlayerIcon, selectPhoneMediaPlayer, openPhoneMediaPlayer, setPhoneMediaPlayerOrder, phoneAudio, phoneMute, phoneVolume, resolveMedia, setMediaChoice, LOCALE, mediaHtml, METRICS, PANEL_HEADERS, PREVIEW, Q_STYLE, S_ORDER, agentClock, ago, api, bridge, averageColor, buildLayout, buzz, cfg, chime, cfgVersion, chart, whiteChartDash, color, cssVar, currentProcessesSort, emit, fillIcon, fmtClock, clockPeriod, fmtDur, fmtHM, fmtMem, fmtReset, fmtTime, fmtValue, gotoProcesses, gpuMem, gpusOf, h, en, haptic, hasProcessesPage, hist, hour12, icon, keyButton, setKeyFace, labelled, levelOf, mediaPosMs, metricText, online, openSheet, paceInfo, pad, prRow, pushView, quotaProviders, quotaWanted, r1, swapGb, registerProcessesSorter, renderStatus, ringSvg, setArtColor, configMark, configReadSince, localWriteStored, setMediaState, setVolDragging, shortDur, shortGpu, cpuModel, cpuSensors, gpuFan, gpuPower, store, t, tick, toast, volDragging, wxBlock, wxDeg, wxIcon, emo, rich, tp, tpv, quotaText, providersFor, pages, curPage, mainCount, gotoPageRef, tapPlayPause, endPlayHold, seekMedia, notePic } from '../main.js';
 import { W } from '../registry.js';
 import { weekStartDay } from './time.js';
-import { invalidateDeckState, deckState, listenToggleButton } from './controls.js';
+import { invalidateDeckState, deckState, listenToggleButton, isSilencingSpeakers } from './controls.js';
 import { parseWidgets } from './stack.js';
-import { every } from './helpers.js';
+import { every, emptyHider } from './helpers.js';
 
 function bindProcessLink(box, sortTarget) {
   if (!hasProcessesPage()) return;
@@ -247,6 +247,7 @@ W.media = {
     img.addEventListener('load', () => { if (!artKey) return; img.classList.add('on'); setArtColor(averageColor(img)); });
     img.addEventListener('error', () => img.classList.remove('on'));
     const onPhoneSide = (sw = resolved(), m = sw.media) => !!m?.phone || source === 'phone' || sw.swapPhone;
+    const usePhoneVolume = (sw = resolved(), m = sw.media) => onPhoneSide(sw, m) || isSilencingSpeakers();
     box.querySelectorAll('[data-media]').forEach((btn) => btn.addEventListener('click', async () => {
       haptic();
       const action = btn.dataset.media;
@@ -316,7 +317,7 @@ W.media = {
     // row) still shows it
     let listenParts = null;
     if (o.listen === true && widgetKey) {
-      listenParts = listenToggleButton(widgetKey, o, box, true);
+      listenParts = listenToggleButton(widgetKey, o, box, true, () => emit('state'), { canSilence: true });
       listenParts.toggle.classList.add('m-listen');
       q('.m-controls').appendChild(listenParts.toggle);
     }
@@ -359,7 +360,128 @@ W.media = {
     });
     const playersBar = q('.m-phone-players');
     let playersSig = '';
+    // Hold an icon (300 ms on touch, or hold / drag on mouse) and slide sideways to reorder the phone player bar.
+    let playerDrag = null; // { id, btn, x, y, armed, origOrder, timer }
+    let suppressPlayerClick = false;
+    const onWindowReleasePending = (e) => {
+      if (!playerDrag || playerDrag.armed) return;
+      if (e.type === 'blur' || e.pointerId === playerDrag.id) cancelPlayerDrag(false);
+    };
+    const detachPendingRelease = () => {
+      window.removeEventListener('pointerup', onWindowReleasePending, true);
+      window.removeEventListener('pointercancel', onWindowReleasePending, true);
+      window.removeEventListener('blur', onWindowReleasePending);
+    };
+    const cancelPlayerDrag = (restore = true) => {
+      detachPendingRelease();
+      if (!playerDrag) return;
+      const d = playerDrag;
+      playerDrag = null;
+      clearTimeout(d.timer);
+      if (d.armed) {
+        playersBar.classList.remove('reordering');
+        d.btn.classList.remove('dragging');
+        if (restore) {
+          const byPkg = new Map([...playersBar.querySelectorAll('.m-pbtn')].map((el) => [el.dataset.pkg, el]));
+          const restored = d.origOrder.map((pkg) => byPkg.get(pkg)).filter(Boolean);
+          if (restored.length) playersBar.replaceChildren(...restored);
+        }
+      }
+    };
+    const armPlayerDrag = () => {
+      if (!playerDrag || playerDrag.armed) return;
+      if (!playersBar.isConnected || !playerDrag.btn.isConnected || playersBar.querySelectorAll('.m-pbtn').length < 2) {
+        cancelPlayerDrag(false);
+        return;
+      }
+      detachPendingRelease();
+      playerDrag.armed = true;
+      playersBar.classList.add('reordering');
+      playerDrag.btn.classList.add('dragging');
+      haptic();
+      try { playersBar.setPointerCapture(playerDrag.id); } catch (_) {}
+    };
+    const moveDraggedPlayer = (clientX) => {
+      if (!playerDrag?.armed) return;
+      const btn = playerDrag.btn;
+      const others = [...playersBar.querySelectorAll('.m-pbtn')].filter((el) => el !== btn);
+      if (!others.length) return;
+      const rtl = getComputedStyle(playersBar).direction === 'rtl';
+      let before = null;
+      for (const el of others) {
+        const r = el.getBoundingClientRect();
+        const mid = r.left + r.width / 2;
+        if (rtl ? clientX > mid : clientX < mid) { before = el; break; }
+      }
+      if (before) {
+        if (btn.nextSibling !== before) { playersBar.insertBefore(btn, before); haptic(); }
+      } else if (btn.nextSibling !== null) {
+        playersBar.append(btn);
+        haptic();
+      }
+    };
+    playersBar.addEventListener('contextmenu', (e) => { e.preventDefault(); });
+    playersBar.addEventListener('keydown', () => { suppressPlayerClick = false; });
+    playersBar.addEventListener('pointerdown', (e) => {
+      suppressPlayerClick = false;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (playerDrag?.armed) return;
+      const btn = e.target.closest?.('.m-pbtn');
+      if (!btn || !playersBar.contains(btn)) return;
+      cancelPlayerDrag(false);
+      const origOrder = [...playersBar.querySelectorAll('.m-pbtn')].map((el) => el.dataset.pkg);
+      if (origOrder.length < 2) return;
+      playerDrag = { id: e.pointerId, btn, x: e.clientX, y: e.clientY, armed: false, origOrder, timer: 0 };
+      // Catch releases outside the bar (e.g. mouse leaving before arming) so the hold timer never arms after release.
+      window.addEventListener('pointerup', onWindowReleasePending, true);
+      window.addEventListener('pointercancel', onWindowReleasePending, true);
+      window.addEventListener('blur', onWindowReleasePending);
+      playerDrag.timer = setTimeout(armPlayerDrag, HOLD_MS);
+    });
+    playersBar.addEventListener('pointermove', (e) => {
+      if (!playerDrag || e.pointerId !== playerDrag.id) return;
+      if (playerDrag.armed) { moveDraggedPlayer(e.clientX); return; }
+      const dx = Math.abs(e.clientX - playerDrag.x), dy = Math.abs(e.clientY - playerDrag.y);
+      if (e.pointerType === 'mouse' && dx > 6 && dx >= dy) {
+        clearTimeout(playerDrag.timer);
+        armPlayerDrag();
+        moveDraggedPlayer(e.clientX);
+        return;
+      }
+      if (dx > HOLD_SLOP || dy > HOLD_SLOP) cancelPlayerDrag(false);
+    });
+    playersBar.addEventListener('pointerup', (e) => {
+      if (!playerDrag || e.pointerId !== playerDrag.id) return;
+      detachPendingRelease();
+      const d = playerDrag;
+      playerDrag = null;
+      clearTimeout(d.timer);
+      if (!d.armed) return;
+      suppressPlayerClick = true;
+      playersBar.classList.remove('reordering');
+      d.btn.classList.remove('dragging');
+      try { if (playersBar.hasPointerCapture?.(d.id)) playersBar.releasePointerCapture(d.id); } catch (_) {}
+      const nextOrder = [...playersBar.querySelectorAll('.m-pbtn')].map((el) => el.dataset.pkg);
+      const changed = nextOrder.length === d.origOrder.length && nextOrder.some((pkg, i) => pkg !== d.origOrder[i]);
+      if (changed) {
+        haptic();
+        playersSig = '';
+        setPhoneMediaPlayerOrder(nextOrder);
+        emit('state');
+      }
+    });
+    playersBar.addEventListener('pointercancel', (e) => {
+      if (playerDrag && e.pointerId === playerDrag.id) cancelPlayerDrag(true);
+    });
+    playersBar.addEventListener('lostpointercapture', (e) => {
+      // Ignore lostpointercapture bubbling up from the child icon button when capture transfers to playersBar.
+      if (e.target === playersBar && playerDrag?.armed && e.pointerId === playerDrag.id) cancelPlayerDrag(true);
+    });
+    playersBar.addEventListener('touchmove', (e) => {
+      if (playerDrag?.armed && e.cancelable) e.preventDefault();
+    }, { passive: false });
     const renderPhonePlayers = (sw, m) => {
+      if (playerDrag?.armed) return;
       const players = source === 'pc' ? [] : phoneMediaPlayers();
       const show = players.length > 0 && (source === 'phone' || sw.swapPhone);
       playersBar.hidden = !show;
@@ -393,6 +515,7 @@ W.media = {
         }
         b.addEventListener('click', (e) => {
           e.stopPropagation();
+          if (suppressPlayerClick) { suppressPlayerClick = false; e.preventDefault(); return; }
           haptic();
           selectPhoneMediaPlayer(p.pkg);
           if (source === 'auto' || source === 'auto-phone') setMediaChoice('phone', widgetKey);
@@ -506,11 +629,11 @@ W.media = {
       paintVol(vol.value);
       clearTimeout(volTimer);
       const sw = resolved(), m = sw.media;
-      const toPhone = onPhoneSide(sw, m), level = vol.value, player = m?.app ?? ''; // bound to what the slider showed when it moved
+      const toPhone = usePhoneVolume(sw, m), level = vol.value, player = m?.app ?? ''; // bound to what the slider showed when it moved
       volSend = () => {
         volSend = null;
         const curSw = resolved(), cur = curSw.media;
-        const curPhone = onPhoneSide(curSw, cur);
+        const curPhone = usePhoneVolume(curSw, cur);
         if (curPhone !== toPhone) return; // the source changed meanwhile: this level was not meant for the other device
         // the computer player changed meanwhile (Chrome -> Spotify): this level was meant for the one shown, not the new one
         if (perApp && !toPhone && (cur?.app ?? '') !== player) return; // only an app-volume write is tied to the player; a master write is not
@@ -550,7 +673,7 @@ W.media = {
     });
     q('.mute').addEventListener('click', async () => {
       haptic();
-      if (onPhoneSide()) { phoneMute(); setTimeout(() => emit('state'), 150); return; } // the phone's own media volume
+      if (usePhoneVolume()) { phoneMute(); setTimeout(() => emit('state'), 150); return; } // the phone's own media volume
       const cur = D.state?.mediaAudio || D.state?.audio;
       if (!cur || cur.canControl === false) return;
       try {
@@ -585,7 +708,7 @@ W.media = {
         }
         if (kind === 'state') stateGen++;
         if (listenParts) deckState().then((data) => listenParts.render(data)).catch(() => {});
-        const usePhoneAudio = onPhoneSide(sw, m);
+        const usePhoneAudio = usePhoneVolume(sw, m);
         const a = usePhoneAudio ? phoneAudio() : (perApp ? (D.state?.mediaAudio || D.state?.audio) : D.state?.audio); // the row follows the song shown: the app's own volume only when opted in
         vol.disabled = (!a || a.canControl === false);
         box.classList.toggle('volume-unavailable', (!a || a.canControl === false));
@@ -663,7 +786,7 @@ W.media = {
           else { img.classList.remove('on'); setArtColor(null); }
         }
       },
-      destroy() { dropBar(); dropVol(); endScrub(false); cancelVolumeDrag(); listenParts?.destroy(); },
+      destroy() { dropBar(); dropVol(); endScrub(false); cancelVolumeDrag(); cancelPlayerDrag(false); listenParts?.destroy(); },
     };
   },
 };
@@ -904,14 +1027,56 @@ W.meters = {
   },
 };
 
+// A token count, short: 1.2M, 3.4k.
+const quotaTokens = (n) => n == null ? '—' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(n);
+
+// The card of one provider, shared by the quotas and CodexBar widgets in both layouts: the layout only changes how the
+// cards are placed, not what a card looks like.
+function quotaCard(p, { flex, sessionDetails }) {
+  const limits = Array.isArray(p.limits) ? p.limits : [];
+  const st = Q_STYLE[String(p.id || '').split('@')[0]] || { color: '#94a3b8', logo: '●' };
+  const card = h('div', 'q-card' + (limits.length >= 4 ? ' q-card-compact' : ''));
+  card.style.setProperty('--q', document.body.dataset.theme === 'white' ? st.light || 'var(--muted)' : st.color);
+  if (flex) card.style.flex = flex;
+  card.appendChild(h('div', 'q-head', h('span', 'q-logo', st.logo), h('span', 'q-name', p.name), h('span', 'q-plan', p.id === 'ollama' ? quotaText(p.plan) : p.plan),
+    p.updatedAt ? h('span', 'q-upd', fmtDur(Date.now() - p.updatedAt) + ' ago') : null));
+  const compact = limits.length >= 4;
+  const rings = h('div', 'q-rings' + (compact ? ' q-rings-grid' : ''));
+  rings.style.setProperty('--n', String(Math.max(1, limits.length)));
+  for (const l of limits) {
+    const pace = paceInfo(l);
+    const dial = h('div', 'q-dial');
+    if (l.percent >= 95 || l.severity === 'critical') dial.style.setProperty('--qc', 'var(--err)');
+    else if (l.percent >= 80 || l.severity === 'warning') dial.style.setProperty('--qc', 'var(--warn)');
+    dial.innerHTML = ringSvg(l.percent, pace?.elapsed); // numbers only
+    dial.appendChild(h('div', 'q-pct', String(Math.round(l.percent)), h('small', null, '%')));
+    rings.appendChild(h('div', 'q-ring', dial, h('div', 'q-meta', h('div', 'q-label', quotaText(l.label)), p.id === 'codex' ? h('div', 'q-left', tpv('{n}% left', { n: Math.max(0, Math.round(100 - l.percent)) })) : null, h('div', 'q-reset', fmtReset(l.resetsAt) || quotaText(l.resetDescription) || ''),
+      pace ? h('div', 'q-pace ' + pace.cls, pace.text) : null)));
+  }
+  if (!limits.length) rings.appendChild(h('div', 'q-reset', tp('No data')));
+  card.append(rings);
+  if (p.id === 'codex' && p.codex && sessionDetails) {
+    const c = p.codex;
+    const details = h('div', 'q-details');
+    if (c.model) details.append(h('div', 'q-detail', h('span', null, tp('Latest local session')), h('strong', null, c.model + (c.effort ? ` · ${c.effort}` : ''))));
+    if (c.totalTokens != null) details.append(h('div', 'q-detail', h('span', null, tp('Session tokens')), h('strong', null, quotaTokens(c.totalTokens))));
+    if (c.totalInput != null || c.totalOutput != null) details.append(h('div', 'q-detail q-breakdown', tpv('In {in} · Out {out} · Cached {cached} · Reasoning {reasoning}', { in: quotaTokens(c.totalInput), out: quotaTokens(c.totalOutput), cached: quotaTokens(c.totalCached), reasoning: quotaTokens(c.totalReasoning) })));
+    if (c.lastInput != null && c.contextWindow) details.append(h('div', 'q-detail q-breakdown', tpv('Last input {n} / {max} context window', { n: quotaTokens(c.lastInput), max: quotaTokens(c.contextWindow) })));
+    if (details.childNodes.length) card.append(details);
+  }
+  card.append(h('div', 'q-foot', h('span', p.extra?.startsWith('Limit reached') ? 'q-alert' : null, quotaText(p.extra) || ''), p.error ? h('span', 'q-err', p.error) : h('span')));
+  return card;
+}
+
 W.quotas = {
   needs: ['quotas', 'tick'],
   /**
-   * Creates the AI Quotas widget instance with optional paged provider rotation.
+   * Creates the AI Quotas widget instance: a grid of rotating cards, or (layout: list) one scrolling list of every card.
    */
   create(box, { o }) {
-    const tokens = (n) => n == null ? '—' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(n);
-    const grid = h('div', 'q-grid', h('div', 'empty', tp('Quota data arrives once the computer is connected.')));
+    // "list" puts every card in one scrolling list instead of the rotating grid of cards
+    const isList = o.layout === 'list';
+    const grid = h('div', isList ? 'q-list' : 'q-grid', h('div', 'empty', tp('Quota data arrives once the computer is connected.')));
     box.append(grid);
     let last = 0;
     let offset = 0;
@@ -978,14 +1143,14 @@ W.quotas = {
       ));
       const summary = h('div', 'q-ov-hero',
         h('div', 'q-ov-stat', h('span', 'q-ov-lbl', tp('Estimated spend')), h('strong', 'q-ov-val', fmtCurrency(ov.totalCost, ov.currencyCode))),
-        h('div', 'q-ov-stat', h('span', 'q-ov-lbl', tp('Recorded tokens')), h('strong', 'q-ov-val', tokens(ov.totalTokens || 0)))
+        h('div', 'q-ov-stat', h('span', 'q-ov-lbl', tp('Recorded tokens')), h('strong', 'q-ov-val', quotaTokens(ov.totalTokens || 0)))
       );
       card.appendChild(summary);
       const details = h('div', 'q-details q-ov-details');
       for (const s of (ov.subscriptions || []).slice(0, 3)) {
         details.appendChild(h('div', 'q-detail',
           h('span', null, s.name),
-          h('strong', null, `${tokens(s.tokens)} · ${fmtCurrency(s.cost, s.currencyCode || ov.currencyCode)}`)
+          h('strong', null, `${quotaTokens(s.tokens)} · ${fmtCurrency(s.cost, s.currencyCode || ov.currencyCode)}`)
         ));
       }
       for (const m of (ov.topModels || []).slice(0, 2)) {
@@ -1004,8 +1169,19 @@ W.quotas = {
       if (!D.quotas) return;
       const want = getProviders();
       const list = getItems();
+      const top = isList ? grid.scrollTop : 0; // a list redraw (the tick every 30 s) keeps the place in it
       grid.replaceChildren();
       if (!list.length) { grid.appendChild(h('div', 'empty', want.length ? tp('Quota data is unavailable for the selected providers') : tp('No quota providers enabled'))); return; }
+
+      if (isList) {
+        // the list never rotates and never pages: every card is in it, in the providers' order
+        for (const p of list) {
+          if (p.isOverview) grid.appendChild(renderOverviewCard(p.overview, '0 0 auto'));
+          else grid.appendChild(quotaCard(p, { sessionDetails: isSessionDetailsEnabled() }));
+        }
+        grid.scrollTop = top;
+        return;
+      }
 
       const ps = getPageSize();
       const needsPaging = isRotateEnabled() && ps > 0 && list.length > ps;
@@ -1024,39 +1200,7 @@ W.quotas = {
           grid.appendChild(renderOverviewCard(p.overview, needsPaging && ps === 2 ? '1 1 0' : '1.5'));
           continue;
         }
-        const st = Q_STYLE[p.id.split('@')[0]] || { color: '#94a3b8', logo: '●' };
-        const card = h('div', 'q-card' + (p.limits.length >= 4 ? ' q-card-compact' : ''));
-        card.style.setProperty('--q', document.body.dataset.theme === 'white' ? st.light || 'var(--muted)' : st.color);
-        card.style.flex = needsPaging && ps === 2 ? '1 1 0' : String(Math.max(1, p.limits.length) + 0.3);
-        card.appendChild(h('div', 'q-head', h('span', 'q-logo', st.logo), h('span', 'q-name', p.name), h('span', 'q-plan', p.id === 'ollama' ? quotaText(p.plan) : p.plan),
-          p.updatedAt ? h('span', 'q-upd', fmtDur(Date.now() - p.updatedAt) + ' ago') : null));
-        const compact = p.limits.length >= 4;
-        const rings = h('div', 'q-rings' + (compact ? ' q-rings-grid' : ''));
-        rings.style.setProperty('--n', String(Math.max(1, p.limits.length)));
-        for (const l of p.limits) {
-          const pace = paceInfo(l);
-          const dial = h('div', 'q-dial');
-          if (l.percent >= 95 || l.severity === 'critical') dial.style.setProperty('--qc', 'var(--err)');
-          else if (l.percent >= 80 || l.severity === 'warning') dial.style.setProperty('--qc', 'var(--warn)');
-          dial.innerHTML = ringSvg(l.percent, pace?.elapsed); // numbers only
-          dial.appendChild(h('div', 'q-pct', String(Math.round(l.percent)), h('small', null, '%')));
-          rings.appendChild(h('div', 'q-ring', dial, h('div', 'q-meta', h('div', 'q-label', quotaText(l.label)), p.id === 'codex' ? h('div', 'q-left', tpv('{n}% left', { n: Math.max(0, Math.round(100 - l.percent)) })) : null, h('div', 'q-reset', fmtReset(l.resetsAt) || quotaText(l.resetDescription) || ''),
-            pace ? h('div', 'q-pace ' + pace.cls, pace.text) : null)));
-        }
-        if (!p.limits.length) rings.appendChild(h('div', 'q-reset', tp('No data')));
-        card.append(rings);
-        if (p.id === 'codex' && p.codex && isSessionDetailsEnabled()) {
-          const c = p.codex;
-          const details = h('div', 'q-details');
-          if (c.model) details.append(h('div', 'q-detail', h('span', null, tp('Latest local session')), h('strong', null, c.model + (c.effort ? ` · ${c.effort}` : ''))));
-          if (c.totalTokens != null) details.append(h('div', 'q-detail', h('span', null, tp('Session tokens')), h('strong', null, tokens(c.totalTokens))));
-          if (c.totalInput != null || c.totalOutput != null) details.append(h('div', 'q-detail q-breakdown', tpv('In {in} · Out {out} · Cached {cached} · Reasoning {reasoning}', { in: tokens(c.totalInput), out: tokens(c.totalOutput), cached: tokens(c.totalCached), reasoning: tokens(c.totalReasoning) })));
-          if (c.lastInput != null && c.contextWindow) details.append(h('div', 'q-detail q-breakdown', tpv('Last input {n} / {max} context window', { n: tokens(c.lastInput), max: tokens(c.contextWindow) })));
-          if (details.childNodes.length) card.append(details);
-        }
-        card.append(h('div', 'q-foot', h('span', p.extra?.startsWith('Limit reached') ? 'q-alert' : null, quotaText(p.extra) || ''), p.error ? h('span', 'q-err', p.error) : h('span')));
-
-        grid.appendChild(card);
+        grid.appendChild(quotaCard(p, { flex: needsPaging && ps === 2 ? '1 1 0' : String(Math.max(1, (p.limits || []).length) + 0.3), sessionDetails: isSessionDetailsEnabled() }));
       }
 
       if (needsPaging) {
@@ -1077,6 +1221,7 @@ W.quotas = {
     };
 
     grid.onclick = () => {
+      if (isList) return;
       const ps = getPageSize();
       const list = getItems();
       if (ps > 0 && list.length > ps) {
@@ -1098,7 +1243,7 @@ W.quotas = {
        */
       update(kind) {
         if (kind === 'tick') {
-          const sec = getRotateInterval();
+          const sec = isList ? 0 : getRotateInterval();
           if (isStackPaused()) {
             lastRotate = Date.now();
           } else if (sec > 0 && Date.now() - lastRotate >= sec * 1000) {
@@ -1144,8 +1289,8 @@ W.sessions = {
     const tokens = (n) => n == null ? '—' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(n);
     const statusText = (s) => s.status === 'busy' ? t('sess.working') : s.status === 'waiting' ? t('sess.waiting') : s.status === 'shell' ? t('sess.shell') : s.status === 'completed' ? t('sess.completed') : s.status === 'failed' ? t('sess.failed') : s.status === 'stopped' ? t('sess.stopped') : s.status === 'unknown' ? tp('unknown') : s.outcome === 'completed' ? t('sess.completed') : s.outcome === 'failed' ? t('sess.failed') : s.outcome === 'aborted' ? t('sess.aborted') : t('sess.idle');
     // The tool each session comes from: one glyph in the list, a glyph and a name in the details panel.
-    const toolIcon = (tool) => tool === 'claude' ? '✳' : tool === 'codex' ? '◎' : tool === 'cursor' ? '◆' : tool === 'opencode' ? '◈' : tool === 'antigravity' ? Q_STYLE.antigravity.logo : tool === 'grok' ? Q_STYLE.grok.logo : tool === 'workbuddy' ? '❖' : tool === 'pi' ? 'π' : tool === 'gentle-shell' ? '❯' : tool === 'vibe' ? '◇' : tool === 'zcode' ? '⬡' : tool === 'minimax-code' ? '✻' : tool === 'commandcode' ? '⌘' : tool === 'hermes' ? '☿' : tool === 'cline' ? '⌬' : '◎';
-    const toolTitle = (tool) => tool === 'claude' ? 'Claude Code' : tool === 'codex' ? 'Codex' : tool === 'cursor' ? 'Cursor' : tool === 'opencode' ? 'OpenCode' : tool === 'antigravity' ? 'Antigravity' : tool === 'grok' ? 'Grok' : tool === 'workbuddy' ? 'WorkBuddy' : tool === 'pi' ? 'Pi' : tool === 'gentle-shell' ? 'Gentle Shell' : tool === 'vibe' ? 'Mistral Vibe' : tool === 'zcode' ? 'zcode' : tool === 'minimax-code' ? 'MiniMax Code' : tool === 'commandcode' ? 'Command Code' : tool === 'hermes' ? 'Hermes' : tool === 'cline' ? 'Cline' : 'Codex';
+    const toolIcon = (tool) => tool === 'claude' ? '✳' : tool === 'codex' ? '◎' : tool === 'cursor' ? '◆' : tool === 'opencode' ? '◈' : tool === 'antigravity' ? Q_STYLE.antigravity.logo : tool === 'grok' ? Q_STYLE.grok.logo : tool === 'workbuddy' ? '❖' : tool === 'pi' ? 'π' : tool === 'gentle-shell' ? '❯' : tool === 'vibe' ? '◇' : tool === 'zcode' ? '⬡' : tool === 'minimax-code' ? '✻' : tool === 'commandcode' ? '⌘' : tool === 'hermes' ? '☿' : tool === 'cline' ? '⌬' : tool === 'kiro' ? Q_STYLE.kiro.logo : '◎';
+    const toolTitle = (tool) => tool === 'claude' ? 'Claude Code' : tool === 'codex' ? 'Codex' : tool === 'cursor' ? 'Cursor' : tool === 'opencode' ? 'OpenCode' : tool === 'antigravity' ? 'Antigravity' : tool === 'grok' ? 'Grok' : tool === 'workbuddy' ? 'WorkBuddy' : tool === 'pi' ? 'Pi' : tool === 'gentle-shell' ? 'Gentle Shell' : tool === 'vibe' ? 'Mistral Vibe' : tool === 'zcode' ? 'zcode' : tool === 'minimax-code' ? 'MiniMax Code' : tool === 'commandcode' ? 'Command Code' : tool === 'hermes' ? 'Hermes' : tool === 'cline' ? 'Cline' : tool === 'kiro' ? 'Kiro' : 'Codex';
     const ageText = (since) => Date.now() - since < 60_000 ? 'just now' : shortDur(Date.now() - since) + ' ago';
     // A session's title is the main label and the project folder goes under it: Claude Code sends it only while
     // Settings › Claude Code › "Show session titles on the phone" is on, OpenCode only while "Show OpenCode session
@@ -1153,8 +1298,9 @@ W.sessions = {
     // "Show Hermes session titles" is on; without a title the folder is the label, as before.
     const titleOf = (s) => s.title || s.project || s.name;
     const folderOf = (s) => (s.title ? s.project : '');
-    // A Claude Code chat's recent steps, last exchange and message list. The agent sends them only when Settings › Claude Code
-    // › "Show the conversation on the phone" is on. Returns the function that stops the refresh.
+    // A Claude Code or Kiro chat's recent steps, last exchange and message list. The agent sends them only when "Show the
+    // conversation on the phone" is on (Settings › Claude Code, or Settings › Kiro sessions). Returns the function that
+    // stops the refresh.
     const conversationSection = (panel, s) => {
       const box = h('div', 'session-conv');
       panel.append(box);
@@ -1165,7 +1311,7 @@ W.sessions = {
       const toolName = (n) => n.startsWith('mcp__') ? n.slice(5).replace(/__/g, ' › ') : n;
       const clip = (text, n) => text.length > n ? text.slice(0, n) + '…' : text;
       const message = (m, full) => h('div', 'conv-msg ' + m.role,
-        h('span', 'conv-who', m.role === 'user' ? tp('You') : 'Claude'),
+        h('span', 'conv-who', m.role === 'user' ? tp('You') : s.tool === 'kiro' ? 'Kiro' : 'Claude'),
         h('div', full ? 'conv-text' : 'conv-text clamp', full ? m.text : clip(m.text, 500)));
       const render = () => {
         const prevList = box.querySelector('.conv-list');
@@ -1174,7 +1320,9 @@ W.sessions = {
         const top = prevList && !atEnd ? prevList.scrollTop : null;
         labels = [];
         if (!data.enabled) {
-          box.replaceChildren(h('p', 'session-note', tp('The conversation is off. Turn it on in Settings › Claude Code › Show the conversation on the phone.')));
+          box.replaceChildren(h('p', 'session-note', s.tool === 'kiro'
+            ? tp('The conversation is off. Turn it on in Settings › General › Kiro sessions › Show the conversation on the phone.')
+            : tp('The conversation is off. Turn it on in Settings › Claude Code › Show the conversation on the phone.')));
           return;
         }
         const messages = data.messages || [], steps = data.steps || [];
@@ -1344,6 +1492,9 @@ W.sessions = {
         ['Context', s.lastInputTokens != null && s.contextWindow == null ? tokens(s.lastInputTokens) : null],
         // Vibe reports the context window without a last-input figure
         ['Context window', s.lastInputTokens == null && s.contextWindow != null ? tokens(s.contextWindow) : null],
+        // Kiro bills in credits and reports how full its context is as a share, not in tokens
+        ['Session credits', s.credits != null ? (Math.round(s.credits * 100) / 100).toString() : null],
+        ['Context used', s.contextPercent != null ? Math.round(s.contextPercent) + '%' : null],
         ['Recent tool', s.lastTool],
       ];
       // a small label over each value, four to a row: the facts take one line instead of four
@@ -1368,7 +1519,8 @@ W.sessions = {
         }
         panel.append(list);
       }
-      if (s.tool === 'claude') stopConversation = conversationSection(panel, s);
+      if (s.tool === 'kiro' && s.credits != null) panel.append(h('p', 'session-note', tp('Credits are for this session; the plan\'s usage is on the AI quotas widget.')));
+      if (s.tool === 'claude' || s.tool === 'kiro') stopConversation = conversationSection(panel, s);
       backdrop.append(panel);
       document.body.append(backdrop);
       close.focus();
@@ -2653,7 +2805,8 @@ W.mqtt = {
 
 W.inbox = {
   needs: ['notes', 'tick'],
-  create(box) {
+  create(box, ctx) {
+    const hideWhenEmpty = emptyHider(ctx);
     const list = h('div', 'inbox');
     const clear = h('button', 'mini-btn', tp('Clear'));
     clear.addEventListener('click', () => { haptic(); D.notes = []; store.set('notes', []); emit('notes'); });
@@ -2664,8 +2817,10 @@ W.inbox = {
         const key = D.notes.length + ':' + (D.notes[0]?.at || 0) + ':' + Math.floor(Date.now() / 60000);
         if (key === shown && kind === 'tick') return;
         shown = key;
+        hideWhenEmpty(!D.notes.length);
         list.replaceChildren(...(D.notes.length ? D.notes.map((n) => {
-          const e = h('div', 'ib-i', h('div', 'ib-h', h('b', null, n.title || n.text), h('span', null, ago(n.at))), n.title && n.text ? h('div', 'ib-t', n.text) : null);
+          const pic = n.icon ? notePic(n.icon) : null;
+          const e = h('div', 'ib-i', h('div', 'ib-h', h('b', null, ...(pic ? [pic] : []), n.title || n.text), h('span', null, ago(n.at))), n.title && n.text ? h('div', 'ib-t', n.text) : null);
           e.style.setProperty('--lc', LEVEL_COLOR[n.level] || 'var(--dim)');
           return e;
         }) : [h('div', 'empty', t('w.notifyEmpty'))]));

@@ -42,6 +42,8 @@ public sealed record QuotaProvider(string Id, string Name, string Plan, IReadOnl
 ///    wrote it: no request, no key, nothing sent anywhere.
 ///  - Cline: api.cline.bot/api/v1 with the bearer of the Cline CLI sign-in on this computer, only while a page shows
 ///    Cline quotas. The token is only read and never refreshed; the Cline CLI refreshes it itself.
+///  - Kiro: the usage answer the Kiro IDE writes to its own client log (q-client.log) about once an hour while it
+///    runs, read as it is: no request, no token, nothing sent anywhere.
 /// </summary>
 public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonitor> log) : BackgroundService
 {
@@ -51,8 +53,14 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
     // IPv4 first: on networks where IPv6 is advertised but not routable, the default connect fails with
     // "Socket is not connected" instead of falling back, which breaks the quota checks.
     private HttpClient? _httpClient;
-    private HttpClient Http => _httpClient ??= NewHttpClient(HttpHandler
+    private HttpClient Http => _httpClient ??= SharedHttp ?? NewHttpClient(HttpHandler
         ?? new SocketsHttpHandler { ConnectCallback = (ctx, ct) => ConnectIpv4First(ctx.DnsEndPoint, ct) });
+
+    /// <summary>
+    /// The client of the monitor that made this one, for the monitors of the other accounts: one client (and its
+    /// connections) however many accounts come and go, instead of one that nothing disposes for each.
+    /// </summary>
+    internal HttpClient? SharedHttp { get; init; }
 
     /// <summary>For tests: a fake handler instead of the network.</summary>
     internal HttpMessageHandler? HttpHandler { get; init; }
@@ -266,8 +274,10 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
 
     /// <summary>Seeds quota state in unit tests without running background loops.</summary>
     internal void SetStateForTest(QuotaProvider? claude = null, IReadOnlyList<QuotaProvider>? external = null, QuotaProvider? grok = null,
-        QuotaProvider? ollama = null, QuotaProvider? vibe = null, QuotaProvider? zai = null, QuotaProvider? miniMax = null, QuotaProvider? commandCode = null, QuotaProvider? cline = null)
+        QuotaProvider? ollama = null, QuotaProvider? vibe = null, QuotaProvider? zai = null, QuotaProvider? miniMax = null, QuotaProvider? commandCode = null, QuotaProvider? cline = null,
+        QuotaProvider? kiro = null)
     {
+        if (kiro is not null) _kiro = kiro;
         _claude = claude;
         if (external is not null) _external = external;
         if (grok is not null) _grok = grok;
@@ -322,7 +332,7 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
     internal IReadOnlyList<QuotaProvider> Snapshot(long now)
     {
         var external = _external;
-        var core = new[] { "claude", "codex", "antigravity", "grok", "ollama", "vibe", "zai", "minimax", "commandcode", "cline" }
+        var core = new[] { "claude", "codex", "antigravity", "grok", "ollama", "vibe", "zai", "minimax", "commandcode", "cline", "kiro" }
             .Select(id => id switch
             {
                 "codex" => CodexSnapshot(now, external.FirstOrDefault(p => p.Id == id)),
@@ -337,15 +347,17 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
                 "commandcode" => GrokSelect(_commandCode, external.FirstOrDefault(p => p.Id == id), now),
                 // a balance with no windows is a good reading, like Ollama and Grok
                 "cline" => GrokSelect(IsClineEnabled() ? _cline : null, external.FirstOrDefault(p => p.Id == id), now),
+                // read from the Kiro IDE's own log; a CodexBar answer for Kiro still wins while it is fresh
+                "kiro" => CodexBar.Select(IsKiroEnabled() ? _kiro : null, external.FirstOrDefault(p => p.Id == id), now),
                 "antigravity" => AntigravitySelect(_antigravity, external.FirstOrDefault(p => p.Id == id), now),
                 _ => CodexBar.Select(null, external.FirstOrDefault(p => p.Id == id), now),
             })
             .OfType<QuotaProvider>();
         var extra = external
-            .Where(p => p.Id is not ("claude" or "codex" or "antigravity" or "grok" or "ollama" or "vibe" or "zai" or "minimax" or "commandcode" or "cline"))
+            .Where(p => p.Id is not ("claude" or "codex" or "antigravity" or "grok" or "ollama" or "vibe" or "zai" or "minimax" or "commandcode" or "cline" or "kiro"))
             .Select(p => CodexBar.Select(null, p, now))
             .OfType<QuotaProvider>();
-        return core.Concat(_extraClaudeView).Concat(extra).Select(p => Rolled(p, now)).ToList();
+        return core.Concat(_extraClaudeView).Concat(_extraAccountView).Concat(extra).Select(p => Rolled(p, now)).ToList();
     }
 
     /// <summary>A window whose reset time has passed started over: the last reading (kept while the tool is not used) no longer applies.</summary>
@@ -358,6 +370,8 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
         const string reached = "Limit reached";
         var extra = p.Source != "codex-app-server" && p.Extra is { } x && x.StartsWith(reached, StringComparison.Ordinal) && !limits.Any(l => l.Percent >= 100)
             ? (x.Length > reached.Length + 3 ? x[(reached.Length + 3)..] : null) : p.Extra;
+        // Kiro's line is the credits used of that window ("1255 / 5000 credits"): it went with the window
+        if (p.Id == "kiro") extra = null;
         return p with { Limits = limits, Extra = extra };
     }
 
@@ -597,12 +611,18 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
             try { await MiniMaxTickAsync(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ct); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
             catch (Exception ex) { log.LogWarning("minimax quota: {Msg}", ex.Message); }
+            try { await ExtraAccountsTickAsync(config?.Get().QuotaAccounts ?? [], DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ct); }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
+            catch (Exception ex) { log.LogWarning("quota: {Msg}", ex.Message); }
             try { await CommandCodeTickAsync(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ct); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
             catch (Exception ex) { log.LogWarning("commandcode quota: {Msg}", ex.Message); }
             try { await ClineTickAsync(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ct); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
             catch (Exception ex) { log.LogWarning("cline quota: {Msg}", ex.Message); }
+            try { await KiroTickAsync(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ct); }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
+            catch (Exception ex) { log.LogWarning("kiro quota: {Msg}", ex.Message); }
             try { await VibeTickAsync(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ct); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
             catch (Exception ex) { log.LogWarning("vibe quota: {Msg}", ex.Message); }
@@ -953,7 +973,7 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
         return false;
     }
 
-    private static string Fingerprint(string token) =>
+    internal static string Fingerprint(string token) =>
         Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(token)))[..16];
 
     private ClaudeSchedule? ReadClaudeSchedule()

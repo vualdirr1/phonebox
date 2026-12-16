@@ -103,6 +103,10 @@ public sealed class AgentConfig
     /// Cline writes in its own data folder; nothing is asked of the network.</summary>
     [JsonPropertyName("cline")]
     public ClineConfig Cline { get; set; } = new();
+    /// <summary>Kiro sessions on the AI sessions widget, and their conversation on the phone (both off by default).
+    /// They are read from the session files Kiro writes under ~/.kiro; nothing is asked of the network.</summary>
+    [JsonPropertyName("kiro")]
+    public KiroConfig Kiro { get; set; } = new();
     /// <summary>Usage stats of the local llama-swap LLM router; off until its address is entered.</summary>
     [JsonConverter(typeof(LlamaSwapSectionJsonConverter))]
     public LlamaSwapConfig LlamaSwap { get; set; } = new();
@@ -150,6 +154,13 @@ public sealed class AgentConfig
     /// <summary>MiniMax Token Plan quotas: the subscription key is write-only and stays on this computer (MINIMAX_API_KEY is used without one).</summary>
     [JsonPropertyName("minimax")]
     public MiniMaxConfig MiniMax { get; set; } = new();
+    /// <summary>
+    /// The other accounts of the plans that are read with an API key (Z.ai, Ollama Cloud, the MiniMax Token Plan):
+    /// each one gets a card of its own, next to the provider's own card. The keys are write-only and stay on this
+    /// computer.
+    /// </summary>
+    [JsonPropertyName("quotaAccounts")]
+    public QuotaAccount[] QuotaAccounts { get; set; } = [];
     /// <summary>An MQTT broker the agent connects to (off by default). Like the Home Assistant token, none of it goes to the phone.</summary>
     public MqttConfig Mqtt { get; set; } = new();
     /// <summary>Klipper printers on the local network, read through Moonraker (off by default). The phone gets their names and state, never their addresses or API keys.</summary>
@@ -270,7 +281,7 @@ public sealed class AgentConfig
         shortcuts = Shortcuts.Select(s =>
         {
             var pic = shortcutIcon?.Invoke(s);
-            return new { s.Id, s.Label, s.Icon, s.Color, iconSize = s.IconSize, toggle = s.Toggle || s.Cmd is "builtin:mute" or PhoneDevices.MicCmd, hold = s.LongPress is not null,
+            return new { s.Id, s.Label, s.Icon, s.Color, iconSize = s.IconSize, iconStyle = s.IconStyle, toggle = s.Toggle || s.Cmd is "builtin:mute" or PhoneDevices.MicCmd, hold = s.LongPress is not null,
                 // the sub page the key opens, only while this phone has it: otherwise the key is an ordinary one
                 subPage = s.SubPage is not null && PagesFor(deviceId).Any(p => p.Id == s.SubPage && p.Enabled) ? s.SubPage : null, s.SubPageHold,
                 cycle = s.Cmd == "builtin:cycle" && s.Cycle is { Count: > 0 }, iconRev = pic?.Rev, iconUpload = pic?.Upload == true };
@@ -363,7 +374,14 @@ public sealed class AgentConfig
     /// Cline is not in the default provider list, so this stays false until someone picks it.
     /// </summary>
     public bool ShowClineQuota() => Widgets(enabledPagesOnly: true)
-        .Any(w => w.Type is "codexbar" or "quotas" && WidgetIncludesProvider(w, "cline"));
+        .Any(w => w.Type is "codexbar" or "quotas" && ProviderSelected(w, "cline"));
+
+    /// <summary>
+    /// True when an enabled page (including enabled Smart Stack children) shows Kiro quotas: a Quotas or CodexBar
+    /// widget, or a Clock with its status line, whose providers include Kiro, or a Quota ring set to Kiro.
+    /// Kiro is not in the default provider list, so this stays false until someone picks it.
+    /// </summary>
+    public bool ShowKiroQuota() => ShowProviderQuota("kiro");
 
     /// <summary>
     /// True when an enabled page (including enabled Smart Stack children) shows Vibe quotas: a Quotas or CodexBar
@@ -372,22 +390,53 @@ public sealed class AgentConfig
     /// </summary>
     public bool ShowVibeQuota() => ShowProviderQuota("vibe");
 
-    private bool ShowProviderQuota(string id) => Widgets(enabledPagesOnly: true)
-        .Any(w => w.Type switch
-        {
-            "codexbar" or "quotas" => WidgetIncludesProvider(w, id),
-            "clock" => w.Bool("status") != false && WidgetIncludesProvider(w, id),
-            "quotaring" => w.Str("provider") == id,
-            _ => false,
-        });
+    /// <summary>
+    /// True when an enabled page shows quotas of this card: the exact id ("zai@work"), or a widget or ring set to
+    /// its provider ("zai" shows every Z.ai account, as the panel's quotaWanted does). A Quota ring with no provider
+    /// set is set to Claude, as the panel's default.
+    /// </summary>
+    internal bool ShowsQuota(string id)
+    {
+        var provider = id.Split('@')[0];
+        return Widgets(enabledPagesOnly: true)
+            .Any(w => w.Type switch
+            {
+                "codexbar" or "quotas" => WidgetShowsCard(w, id, provider),
+                "clock" => w.Bool("status") != false && WidgetShowsCard(w, id, provider),
+                "quotaring" => (w.Str("provider") ?? "claude") is var ring && (ring == id || ring == provider),
+                _ => false,
+            });
+    }
 
-    private bool WidgetIncludesProvider(WidgetConfig w, string id)
+    private bool WidgetShowsCard(WidgetConfig w, string id, string provider)
+    {
+        if (w.Opt("providers") is { ValueKind: JsonValueKind.Array } arr)
+            return arr.EnumerateArray().Any(e => e.ValueKind == JsonValueKind.String && e.GetString() is var p && (p == id || p == provider));
+        return CodexBar.Providers.Any(p => p == id || p == provider);
+    }
+
+    // A widget shows a provider when its Providers list names the provider or one of its accounts ("zai@work"):
+    // the panel matches the same way (quotaWanted in main.js).
+    private bool ProviderSelected(WidgetConfig w, string id)
     {
         if (w.Opt("providers") is { ValueKind: JsonValueKind.Array } arr)
             // case-sensitive, as the panel compares them: "CODEX" shows no Codex card, so it starts no polling either
-            return arr.EnumerateArray().Any(e => e.ValueKind == JsonValueKind.String && e.GetString() == id);
+            return arr.EnumerateArray().Any(e => e.ValueKind == JsonValueKind.String && ProviderMatches(e.GetString(), id));
         return CodexBar.Providers.Any(p => p == id);
     }
+
+    private static bool ProviderMatches(string? chosen, string id)
+        => chosen == id || (chosen is not null && chosen.StartsWith(id + "@", StringComparison.Ordinal));
+
+    private bool ShowProviderQuota(string id) => Widgets(enabledPagesOnly: true)
+        .Any(w => w.Type switch
+        {
+            "codexbar" or "quotas" => ProviderSelected(w, id),
+            "clock" => w.Bool("status") != false && ProviderSelected(w, id),
+            // a ring set to an account ("zai@work") shows that provider's quota too
+            "quotaring" => ProviderMatches(w.Str("provider"), id),
+            _ => false,
+        });
 }
 
 public sealed class WeatherConfig
@@ -737,6 +786,48 @@ public sealed class ClaudeConfig
     /// <summary>Other Claude Code config folders (CLAUDE_CONFIG_DIR) whose sign-ins get a quota card each, next to
     /// ~/.claude. Read only, like the default one. Paths stay on this computer; the phone only sees the labels.</summary>
     public ClaudeCredentialDir[] ExtraCredentialDirs { get; set; } = [];
+    /// <summary>Also take permission, reply and withdrawal hooks from Claude Code on other machines (a server, a NAS, a
+    /// VM) over the Wi-Fi port's TLS, each with its own key from <see cref="RemoteMachines"/>. Their cards name the
+    /// machine and say they are remote. Off until you turn it on.</summary>
+    [JsonConverter(typeof(OptInBoolJsonConverter))]
+    public bool RemoteHooks { get; set; }
+    /// <summary>The other machines Claude Code's hooks may come from, one named key each, removable on its own.</summary>
+    public List<ClaudeRemoteMachine> RemoteMachines { get; set; } = [];
+}
+
+/// <summary>
+/// One machine allowed to send Claude Code's hooks (<see cref="ClaudeConfig.RemoteHooks"/>). Its key opens only the three
+/// Claude Code hook endpoints on the Wi-Fi port, in the Authorization header; the card's machine name comes from the key
+/// that matched, never from the request.
+/// </summary>
+public sealed class ClaudeRemoteMachine
+{
+    public const int MaxName = 32;
+    public const int Max = 20;
+    /// <summary>A random id that is not secret: a save without the key (a redacted read) keeps the key of this id.</summary>
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    /// <summary>The machine's key. Empty = make a new one on save.</summary>
+    public string? Key { get; set; }
+
+    /// <summary>A name the card can show: trimmed, without control or invisible formatting characters (zero-width and
+    /// direction marks, which could make one name look like another), at most <see cref="MaxName"/>.</summary>
+    internal static string CleanName(string? name)
+    {
+        var s = new string((name ?? "").Where(ch => !char.IsControl(ch)
+            && System.Globalization.CharUnicodeInfo.GetUnicodeCategory(ch) != System.Globalization.UnicodeCategory.Format).ToArray()).Trim();
+        return s.Length <= MaxName ? s : s[..MaxName].TrimEnd();
+    }
+
+    internal static bool ValidId(string? id) => id is { Length: >= 8 and <= 32 } && id.All(char.IsAsciiLetterOrDigit);
+
+    internal static string NewId() => Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(6)).ToLowerInvariant();
+
+    /// <summary>A key kept as it is: 32 to 128 base64url characters, as made by the agent. A hand-written key that is shorter
+    /// or holds other characters (a quote, a space) is replaced on save, so a key is never guessable and never breaks the
+    /// shell line that writes it to the other machine.</summary>
+    internal static bool StrongKey([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] string? key) => key is { Length: >= 32 and <= 128 }
+        && key.All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '-' or '_');
 }
 
 public sealed class ClaudeCredentialDir
@@ -785,6 +876,9 @@ public sealed class BatteriesConfig
     /// <summary>Read the batteries of AULA and AJAZZ wireless keyboards on their 2.4 GHz dongle (Windows; off by default).</summary>
     [JsonConverter(typeof(OptInBoolJsonConverter))]
     public bool Sonix { get; set; }
+    /// <summary>Read the batteries of Logitech devices over their USB receiver or cable (Windows; off by default).</summary>
+    [JsonConverter(typeof(OptInBoolJsonConverter))]
+    public bool Logitech { get; set; }
 }
 
 public sealed class PiConfig
@@ -897,6 +991,22 @@ public sealed class HermesConfig
     /// small cap keeps a big board from flooding a panel. Defaults to 24.</summary>
     [JsonConverter(typeof(HermesTaskLimitJsonConverter))]
     public int TaskLimit { get; set; } = 24;
+}
+
+public sealed class KiroConfig
+{
+    /// <summary>Show recent Kiro sessions (IDE and CLI) on the AI sessions widget (off by default; a null or invalid
+    /// value reads as off).</summary>
+    [JsonConverter(typeof(OptInBoolJsonConverter))]
+    public bool Sessions { get; set; }
+    /// <summary>Show each Kiro session's title on the phone. Kiro writes the title from the chat, so it stays off the
+    /// phone until you turn it on, like the other tools.</summary>
+    [JsonConverter(typeof(OptInBoolJsonConverter))]
+    public bool ShareSessionTitles { get; set; }
+    /// <summary>Let the phone open a Kiro session's recent messages and steps, read from its messages.jsonl on this
+    /// computer. They are your prompts and Kiro's replies, so this stays off until you turn it on.</summary>
+    [JsonConverter(typeof(OptInBoolJsonConverter))]
+    public bool ShareConversation { get; set; }
 }
 
 public sealed class ClineConfig
@@ -1276,7 +1386,7 @@ public sealed class RuleConfig : RuleCondition
     public string? LoadProblem { get; set; }
 
     public static readonly string[] Triggers = ["session-waiting", "session-busy", "media-playing", "process-running", "app-in-front", "mic-in-use", "camera-in-use", "obs-live", "calendar-event", "calendar-soon",
-        "cpu-above", "cpu-temp-above", "phone-battery-temp-above", "phone-battery-below", "phone-battery-above", "idle", "time", "push", "quota-above", "review-requested", "ci-failed", "battery-low", "ping-high", "website-down", "trello-due", "mail-unread", "always"];
+        "cpu-above", "cpu-temp-above", "phone-battery-temp-above", "phone-battery-below", "phone-battery-above", "idle", "time", "push", "quota-above", "quota-below", "quota-error", "quota-stale", "review-requested", "ci-failed", "battery-low", "ping-high", "website-down", "trello-due", "mail-unread", "always"];
     public static readonly string[] Actions = ["goto", "notify", "push", "shortcut", "night"];
 }
 
@@ -1462,6 +1572,98 @@ public sealed class MiniMaxConfig
     }
 }
 
+/// <summary>
+/// Another account of a plan that is read with an API key: a label for the card and the key itself. The key is
+/// write-only, like the provider's own key: Settings may write it, but never read it back.
+/// </summary>
+public sealed class QuotaAccount
+{
+    /// <summary>The providers whose quota is read with an API key: Z.ai, Ollama Cloud and the MiniMax Token Plan.</summary>
+    public static readonly string[] Providers = ["zai", "ollama", "minimax"];
+
+    /// <summary>How each provider is called on a card.</summary>
+    private static readonly Dictionary<string, string> Names = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["zai"] = "Z.ai",
+        ["ollama"] = "Ollama",
+        ["minimax"] = "MiniMax",
+    };
+
+    /// <summary>Longest label kept: it is part of the card id (zai@work) that the widgets are set to.</summary>
+    public const int MaxLabel = 20;
+
+    /// <summary>The provider this account belongs to: "zai", "ollama" or "minimax".</summary>
+    public string Provider { get; set; } = "";
+
+    /// <summary>The label on the card: "Z.ai · work".</summary>
+    public string Label { get; set; } = "";
+
+    /// <summary>
+    /// The account's own id. It stays with the account when the label changes, so the key stays with it too.
+    /// </summary>
+    public string Id { get; set; } = "";
+
+    /// <summary>The API key of this account.</summary>
+    public string? ApiKey { get; set; }
+
+    /// <summary>How the provider is called on a card.</summary>
+    public static string NameOf(string provider) => Names.TryGetValue(provider, out var known) ? known : provider;
+
+    /// <summary>The account's own identity: the provider and the label, so that a saved key stays with its account.</summary>
+    public string Key() => Provider + "@" + Label;
+}
+
+/// <summary>The other accounts of the plans that are read with an API key.</summary>
+public sealed class QuotaAccountsConfig
+{
+    /// <summary>How many accounts are kept: a few plans, few enough to read quickly.</summary>
+    public const int MaxAccounts = 10;
+
+    /// <summary>The settings page's copy: "apiKeySet" instead of the key of every account.</summary>
+    internal static void Redact(System.Text.Json.Nodes.JsonObject config)
+    {
+        if (config["quotaAccounts"] is not System.Text.Json.Nodes.JsonArray accounts) return;
+        foreach (var account in accounts.OfType<System.Text.Json.Nodes.JsonObject>())
+        {
+            var set = account["apiKey"] is System.Text.Json.Nodes.JsonValue v && v.TryGetValue<string>(out var k) && k.Length > 0;
+            account.Remove("apiKey");
+            account["apiKeySet"] = set;
+        }
+    }
+
+    /// <summary>
+    /// A save that leaves an account's key out keeps the stored one: the settings page never had it (the key is
+    /// write-only), so a save without it means "unchanged" and not "removed".
+    /// </summary>
+    internal static bool KeepApiKeys(AgentConfig? proposed, AgentConfig stored)
+    {
+        if (proposed?.QuotaAccounts is not { } accounts || stored.QuotaAccounts is not { } current) return false;
+        var kept = false;
+        var used = new HashSet<QuotaAccount>(); // a stored account gives its key to one row only
+        var saved = current.OfType<QuotaAccount>().ToList();
+        foreach (var account in accounts.OfType<QuotaAccount>())
+        {
+            if (account.ApiKey is not null) continue; // the page sent a key: that one is used
+            // the account's own id first, but only within its provider: a row changed from Z.ai to Ollama must not carry
+            // the Z.ai key along (it would be sent to ollama.com); a label the user changed keeps the key
+            var hasId = !string.IsNullOrEmpty(account.Id);
+            var match = hasId ? saved.FirstOrDefault(c => !used.Contains(c) && !string.IsNullOrEmpty(c.Id)
+                && string.Equals(c.Provider, account.Provider, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(c.Id, account.Id, StringComparison.OrdinalIgnoreCase)) : null;
+            // the label is only a fallback for a row that has no id: a row with an id that did not match is a new row
+            // and must not take the key of another account, which may be renamed in the same save
+            if (match is null && !hasId)
+                match = saved.FirstOrDefault(c => !used.Contains(c) && string.Equals(c.Provider, account.Provider, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(c.Label, account.Label, StringComparison.OrdinalIgnoreCase));
+            if (match?.ApiKey is null) continue;
+            used.Add(match);
+            account.ApiKey = match.ApiKey;
+            kept = true;
+        }
+        return kept;
+    }
+}
+
 public sealed class HomeAssistantConfig
 {
     public string? Url { get; set; }
@@ -1508,6 +1710,10 @@ public sealed class Shortcut
     [JsonConverter(typeof(IconSizeJsonConverter))]
     public string? IconSize { get; set; }
     public static readonly string[] IconSizes = ["m", "l", "max"];
+    /// <summary>How the phone draws an emoji icon: empty = as a plain glyph, "tile" = a white glyph on a rounded tile in the key's colour.</summary>
+    [JsonConverter(typeof(IconSizeJsonConverter))]
+    public string? IconStyle { get; set; }
+    public static readonly string[] IconStyles = ["tile"];
     /// <summary>A program, address or file; or builtin:lock / monitor-off / mute / keys / text / macro, or the phone
     /// mic command (builtin:phone-mic, see PhoneDevices).</summary>
     public string Cmd { get; set; } = "";
@@ -1590,6 +1796,7 @@ public sealed partial class ConfigStore(string path)
         kept |= OllamaConfig.KeepApiKey(proposed, current.Ollama);
         kept |= ZaiConfig.KeepApiKey(proposed, current.Zai);
         kept |= MiniMaxConfig.KeepApiKey(proposed, current.MiniMax);
+        kept |= QuotaAccountsConfig.KeepApiKeys(proposed, current);
         kept |= KlipperConfig.KeepApiKeys(proposed, current.Klipper);
         kept |= BambuConfig.KeepAccessCodes(proposed, current.Bambu);
         kept |= OctoPrintConfig.KeepApiKeys(proposed, current.OctoPrint);
@@ -1830,6 +2037,9 @@ public sealed partial class ConfigStore(string path)
         foreach (var r in cfg.Rules ?? [])
             if (r is not null && (RuleConfig.Triggers.Contains(r.When) || RuleCondition.Groups.Contains(r.When)) && RuleProblem(r) is { } ruleProblem)
                 return ruleProblem;
+        // two rows whose labels differ only in case are the same account: Normalize would drop the later one and its key
+        if (DuplicateQuotaLabel(cfg.QuotaAccounts) is { } duplicate)
+            return $"The other accounts have two rows for {QuotaAccount.NameOf((duplicate.Provider ?? "").Trim())} labelled '{duplicate.Label}': give one of them another label";
         var staleIds = Get(force: true).Shortcuts.Select(s => s.Id).ToHashSet(StringComparer.Ordinal);
         cfg = Normalize(cfg, staleIds);
         foreach (var s in cfg.Shortcuts)
@@ -1867,6 +2077,19 @@ public sealed partial class ConfigStore(string path)
         return null;
     }
 
+    /// <summary>The first account whose provider and label, ignoring case, another row already has; null when all differ.</summary>
+    private static QuotaAccount? DuplicateQuotaLabel(QuotaAccount[]? accounts)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var a in (accounts ?? []).OfType<QuotaAccount>())
+        {
+            var label = (a.Label ?? "").Trim();
+            if (label.Length == 0) continue; // a blank label is given a name of its own in Normalize
+            if (!seen.Add((a.Provider ?? "").Trim() + "@" + label)) return a;
+        }
+        return null;
+    }
+
     /// <summary>Writes <paramref name="cfg"/> as the settings file (under the lock) and returns its version.</summary>
     private long WriteLocked(AgentConfig cfg)
     {
@@ -1898,8 +2121,8 @@ public sealed partial class ConfigStore(string path)
         c.CodexBar ??= new();
         c.Plugins ??= new(StringComparer.Ordinal);
         // The same ids as the checkboxes in settings.html (cb_claude, cb_codex, cb_antigravity, cb_grok, cb_ollama, cb_vibe,
-        // cb_opencode, cb_zai, cb_minimax, cb_commandcode, cb_cline). OpenCode's quota comes from CodexBar (codexbar usage --provider opencode) (#1295).
-        c.CodexBar.Providers = (c.CodexBar.Providers ?? []).Where(p => p is "claude" or "codex" or "antigravity" or "grok" or "ollama" or "vibe" or "opencode" or "zai" or "minimax" or "commandcode" or "cline").Distinct().ToArray();
+        // cb_opencode, cb_zai, cb_minimax, cb_commandcode, cb_cline, cb_kiro). OpenCode's quota comes from CodexBar (codexbar usage --provider opencode) (#1295).
+        c.CodexBar.Providers = (c.CodexBar.Providers ?? []).Where(p => p is "claude" or "codex" or "antigravity" or "grok" or "ollama" or "vibe" or "opencode" or "zai" or "minimax" or "commandcode" or "cline" or "kiro").Distinct().ToArray();
         c.CodexBar.PageSize = Math.Clamp(c.CodexBar.PageSize, 0, 6);
         c.CodexBar.RotateInterval = Math.Clamp(c.CodexBar.RotateInterval, 2, 300);
         c.Night ??= new();
@@ -1981,6 +2204,42 @@ public sealed partial class ConfigStore(string path)
             .Select(d => (d, key: d.Label.Length is > 0 and <= ClaudeCredentialDir.MaxLabel && System.IO.Path.IsPathFullyQualified(d.FullPath()) ? d.TryKey() : null))
             .Where(x => x.key is not null && x.key != defaultClaude)
             .DistinctBy(x => x.key).Select(x => x.d).DistinctBy(d => d.Label, StringComparer.OrdinalIgnoreCase).Take(10).ToArray();
+        // the other accounts of the API-key plans: a known provider, a label and a key, each account once
+        var quotaAccounts = (c.QuotaAccounts ?? [])
+            .OfType<QuotaAccount>()
+            .Select(a => new QuotaAccount
+            {
+                Provider = (a.Provider ?? "").Trim().ToLowerInvariant(),
+                Label = (a.Label ?? "").Trim(),
+                Id = (a.Id ?? "").Trim(),
+                ApiKey = string.IsNullOrWhiteSpace(a.ApiKey) ? null : a.ApiKey.Trim(),
+            })
+            .Where(a => QuotaAccount.Providers.Contains(a.Provider))
+            .ToList();
+        // an account without a label is named after its provider, so that its card says what it is
+        foreach (var provider in quotaAccounts.Select(a => a.Provider).Distinct())
+        {
+            var group = quotaAccounts.Where(a => a.Provider == provider).ToList();
+            for (var i = 0; i < group.Count; i++)
+            {
+                var account = group[i];
+                if (account.Label.Length == 0) account.Label = $"{QuotaAccount.NameOf(provider)} {i + 2}";
+                else if (account.Label.Length > QuotaAccount.MaxLabel) account.Label = account.Label[..QuotaAccount.MaxLabel];
+            }
+        }
+        c.QuotaAccounts = quotaAccounts
+            .DistinctBy(a => a.Key(), StringComparer.OrdinalIgnoreCase)
+            .Take(QuotaAccountsConfig.MaxAccounts)
+            .ToArray();
+        // an account that has no id yet gets one, and an id two hand-edited rows share is replaced: an id stays with
+        // the account when its label changes, and a key is never restored onto another row by a shared id
+        var quotaAccountIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var account in c.QuotaAccounts)
+        {
+            if (account.Id.Length > 32) account.Id = account.Id[..32];
+            if (account.Id.Length > 0 && quotaAccountIds.Add(account.Id)) continue;
+            do { account.Id = Guid.NewGuid().ToString("N")[..12]; } while (!quotaAccountIds.Add(account.Id));
+        }
         c.Cursor ??= new();
         c.Batteries ??= new();
         c.Pi ??= new();
@@ -1991,6 +2250,7 @@ public sealed partial class ConfigStore(string path)
         c.MiniMaxCode ??= new(); // a hand-edited "minimaxCode": null must not break the session monitor
         c.Hermes ??= new(); // a hand-edited "hermes": null must not break the sessions read
         c.Cline ??= new(); // a hand-edited "cline": null must not break the Cline sessions
+        c.Kiro ??= new(); // a hand-edited "kiro": null must not break the Kiro sessions
         c.OpenCode ??= new();
         c.CommandCode ??= new(); // a hand-edited "commandCode": null must not break the session monitor
         c.Bridge ??= new(); // a hand-edited "bridge": null must not break /api/config or the clipboard poll
@@ -2016,6 +2276,7 @@ public sealed partial class ConfigStore(string path)
         c.Lan.BrowserHosts = PhoneBox.Agent.BrowserPanel.NormalizeHosts(c.Lan.BrowserHosts);
         if (string.IsNullOrWhiteSpace(c.Lan.Token)) c.Lan.Token = NewToken();
         if (string.IsNullOrWhiteSpace(c.Lan.WebhookToken)) c.Lan.WebhookToken = NewToken();
+        c.Claude.RemoteMachines = NormalizeRemoteMachines(c.Claude.RemoteMachines, c.Lan);
         c.Night.Brightness = Math.Clamp(c.Night.Brightness, 0.01, 1);
         c.Night.Torch = c.Night.Torch?.Trim().ToLowerInvariant() switch { "flash" => "flash", "screen" => "screen", _ => "off" };
         if (!NightConfig.TorchMinutes.Contains(c.Night.TorchMin)) c.Night.TorchMin = 5;
@@ -2078,6 +2339,8 @@ public sealed partial class ConfigStore(string path)
         {
             var sz = s.IconSize?.Trim().ToLowerInvariant();
             s.IconSize = sz is not null && Shortcut.IconSizes.Contains(sz) ? sz : null;
+            var st = s.IconStyle?.Trim().ToLowerInvariant();
+            s.IconStyle = st is not null && Shortcut.IconStyles.Contains(st) ? st : null;
         }
         // a key opens a page that exists; the page takes the long press
         foreach (var s in c.Shortcuts)
@@ -2290,6 +2553,7 @@ public sealed partial class ConfigStore(string path)
         }
         r.Conditions = null;
         if (r.Value is { } v) r.Value = r.When == "calendar-soon" ? RuleEngine.CalendarSoonMinutes(v)
+            : r.When == "quota-stale" ? Math.Clamp(v, 1, 10080)
             : Math.Clamp(v, 0, r.When switch { "idle" => 1440, "ping-high" => 10000, _ => 100 });
         r.Op = r.Op is ">" or ">=" or "<" or "<=" or "=" or "!=" or "stale" ? r.Op : null;
         // seconds without an update: 1 s to a day, a minute when the box was left empty or holds text ("Infinity" too)
@@ -2512,6 +2776,34 @@ public sealed partial class ConfigStore(string path)
     internal static string NewToken() =>
         Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
+    /// <summary>
+    /// The remote Claude Code machines as the agent uses them: a name each (blank rows dropped, one machine per name in any
+    /// letter case), an id each (made when missing), at most <see cref="ClaudeRemoteMachine.Max"/>. A key that is missing,
+    /// weak (see <see cref="ClaudeRemoteMachine.StrongKey"/>), or equal to the phone's key, the webhook key or another machine's, is replaced with a new one: one key must never
+    /// open two things.
+    /// </summary>
+    internal static List<ClaudeRemoteMachine> NormalizeRemoteMachines(IEnumerable<ClaudeRemoteMachine?>? machines, LanConfig lan)
+    {
+        var list = new List<ClaudeRemoteMachine>();
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        if (!string.IsNullOrEmpty(lan.Token)) keys.Add(lan.Token);
+        if (!string.IsNullOrEmpty(lan.WebhookToken)) keys.Add(lan.WebhookToken);
+        foreach (var m in machines ?? [])
+        {
+            if (m is null || list.Count >= ClaudeRemoteMachine.Max) continue;
+            var name = ClaudeRemoteMachine.CleanName(m.Name);
+            if (name.Length == 0 || !names.Add(name)) continue;
+            var id = ClaudeRemoteMachine.ValidId(m.Id) && !ids.Contains(m.Id) ? m.Id : ClaudeRemoteMachine.NewId();
+            ids.Add(id);
+            var key = m.Key?.Trim();
+            if (!ClaudeRemoteMachine.StrongKey(key) || !keys.Add(key)) { key = NewToken(); keys.Add(key); }
+            list.Add(new ClaudeRemoteMachine { Id = id, Name = name, Key = key });
+        }
+        return list;
+    }
+
     /// <summary>Makes sure the generated Wi-Fi token is written to disk so it stays stable across restarts.</summary>
     public void PersistGenerated()
     {
@@ -2529,7 +2821,10 @@ public sealed partial class ConfigStore(string path)
             var onDisk = JsonSerializer.Deserialize<AgentConfig>(File.ReadAllText(path), ReadOpts);
             var damagedIcons = (onDisk?.Pages ?? []).Any(p => p is not null && IconText.Repair(p.Icon) != p.Icon)
                 || (onDisk?.Shortcuts ?? []).Any(s => s is not null && IconText.Repair(s.Icon) != s.Icon);
-            if (!damagedIcons && onDisk?.Lan?.Token == c.Lan.Token && onDisk?.Lan?.WebhookToken == c.Lan.WebhookToken) return;
+            // a remote machine's key or id made at load (a hand-edited file) is written too, or it would change at each start
+            var sameMachines = (onDisk?.Claude?.RemoteMachines ?? []).Select(m => (m?.Id, m?.Name, m?.Key))
+                .SequenceEqual(c.Claude.RemoteMachines.Select(m => ((string?)m.Id, (string?)m.Name, m.Key)));
+            if (!damagedIcons && sameMachines && onDisk?.Lan?.Token == c.Lan.Token && onDisk?.Lan?.WebhookToken == c.Lan.WebhookToken) return;
         }
         catch { }
         Save(JsonSerializer.Serialize(c, WriteOpts), version);
