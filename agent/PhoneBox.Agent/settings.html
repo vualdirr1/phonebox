@@ -673,6 +673,79 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
   .grid2 { grid-template-columns: 1fr; }
   .deck { --cols: 3 !important; }
 }
+
+/* Settings › System › Translations: the list of strings, a field per string with its placeholders and tags marked behind it */
+#translationsSettings .tr-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+#translationsSettings .tr-bar .field { margin-bottom: 0; }
+#translationsSettings .tr-meter { height: 8px; border-radius: 99px; background: var(--panel-2); border: 1px solid var(--line); overflow: hidden; display: flex; margin: 6px 0 12px; }
+#translationsSettings .tr-meter i { display: block; height: 100%; }
+.tr-list { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-top: 10px; }
+.tr-head, .tr-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 6px 16px; padding: 12px 14px; }
+.tr-head { background: var(--panel-2); border-bottom: 1px solid var(--line); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; padding-block: 8px; }
+.tr-row { border-bottom: 1px solid var(--line); }
+.tr-row:last-child { border-bottom: 0; }
+.tr-row.edited { background: color-mix(in srgb, var(--warn) 6%, var(--panel)); }
+.tr-key { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.tr-en { margin-top: 4px; overflow-wrap: anywhere; }
+.tr-ph { font-family: ui-monospace, Consolas, monospace; font-size: 12px; padding: 0 5px; border-radius: 5px; background: color-mix(in srgb, var(--accent) 14%, var(--panel)); color: var(--accent); }
+.tr-was { margin-top: 8px; font-size: 12px; color: var(--muted); padding: 6px 9px; border: 1px dashed color-mix(in srgb, var(--warn) 60%, var(--line)); border-radius: 8px; }
+.tr-was b { color: var(--warn); display: block; }
+.tr-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 5px; font-size: 12px; color: var(--muted); }
+.tr-badge { font-size: 11.5px; font-weight: 650; padding: 1px 8px; border-radius: 99px; background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); }
+.tr-badge.ov { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
+.tr-badge.rv { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 50%, var(--line)); background: color-mix(in srgb, var(--warn) 10%, var(--panel)); }
+.tr-badge.en { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); }
+.tr-field { position: relative; background: var(--panel-2); border-radius: 8px; }
+.tr-row textarea, .tr-back { font: 13.5px/1.45 "Segoe UI", system-ui, sans-serif; padding: 7px 10px; border: 1px solid transparent; border-radius: 8px; white-space: pre-wrap; overflow-wrap: break-word; letter-spacing: normal; }
+.tr-row textarea { position: relative; display: block; min-height: 38px; background: transparent; border-color: var(--line); }
+.tr-row textarea[aria-invalid="true"] { border-color: var(--danger); }
+/* the text again behind the field, invisible but for its placeholders, so {n} shows coloured where it is typed */
+.tr-back { position: absolute; inset: 0; color: transparent; pointer-events: none; overflow: hidden; }
+.tr-back mark { color: transparent; border-radius: 4px; background: color-mix(in srgb, var(--accent) 22%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+.tr-back mark.bad { background: color-mix(in srgb, var(--danger) 20%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--danger) 55%, transparent); }
+.tr-long { color: var(--warn); font-weight: 600; }
+.tr-err { color: var(--danger); font-size: 12px; font-weight: 600; margin-top: 4px; }
+.tr-ship { font-size: 12px; color: var(--muted); margin-top: 4px; overflow-wrap: anywhere; }
+.tr-acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.tr-acts:empty { display: none; }
+.tr-more { display: flex; justify-content: center; padding: 10px; border-top: 1px solid var(--line); }
+.tr-export pre { margin: 8px 0 0; padding: 10px 12px; max-height: 260px; overflow: auto; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; font: 12px/1.55 ui-monospace, Consolas, monospace; white-space: pre; }
+.tr-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.tr-keys { margin-inline-start: auto; font-size: 12px; }
+.tr-keys kbd { font: 11px ui-monospace, Consolas, monospace; padding: 1px 5px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: var(--panel); }
+.tr-link { border: 0; background: none; padding: 4px 2px; color: var(--accent); font-size: 12.5px; cursor: pointer; display: inline-flex; align-items: center; text-decoration: underline; text-underline-offset: 2px; }
+.tr-where { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 6px; font-size: 12px; color: var(--muted); }
+.tr-where > span { padding: 0 7px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); }
+.tr-pl { margin-inline-start: 8px; font-family: "Segoe UI", system-ui, sans-serif; font-size: 11px; color: var(--accent); font-weight: 650; }
+.tr-plural.one { border-bottom-style: dashed; }
+.tr-plural { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--accent) 50%, transparent); }
+.tr-src mark, .tr-ship mark { font-family: ui-monospace, Consolas, monospace; font-size: 12px; padding: 0 5px; border-radius: 5px; background: color-mix(in srgb, var(--accent) 14%, var(--panel)); color: var(--accent); }
+.tr-incon { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 7%, var(--panel)); font-size: 12.5px; }
+.tr-incon q { font-weight: 600; }
+.tr-panel { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); }
+#translationsSettings { --tr-tag: #7c3aed; }
+:root[data-theme="dark"] #translationsSettings { --tr-tag: #b69cff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #translationsSettings { --tr-tag: #b69cff; } }
+.tr-src mark.tag, .tr-ship mark.tag { background: color-mix(in srgb, var(--tr-tag) 14%, var(--panel)); color: var(--tr-tag); }
+.tr-back mark.tag { background: color-mix(in srgb, var(--tr-tag) 20%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--tr-tag) 50%, transparent); }
+.tr-back mark.bad { background: color-mix(in srgb, var(--danger) 20%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--danger) 55%, transparent); }
+.tr-legend { font-size: 12px; margin-inline-start: auto; }
+.tr-src mark.hit, .tr-key mark.hit { font: inherit; padding: 0; border-radius: 3px; color: inherit; background: color-mix(in srgb, var(--warn) 32%, transparent); }
+.tr-back mark.hit { background: color-mix(in srgb, var(--warn) 32%, transparent); box-shadow: none; border-radius: 3px; }
+.tr-legend + .tr-keys { margin-inline-start: 12px; }
+.tr-imp { margin-top: 10px; display: grid; gap: 6px; max-height: 260px; overflow: auto; }
+.tr-imp-row { display: grid; grid-template-columns: 150px minmax(0, 220px) minmax(0, 1fr); gap: 10px; align-items: center; font-size: 12.5px; }
+.tr-imp-row code { overflow-wrap: anywhere; }
+.tr-imp-row.same, .tr-imp-row.unknown { opacity: .65; }
+.tr-foot { margin-top: 12px; }
+.tr-confirm { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--line)); border-radius: 10px; }
+.tr-confirm span { flex: 1 1 260px; }
+@media (max-width: 760px) { .tr-imp-row { grid-template-columns: minmax(0, 1fr); } .tr-keys { margin-inline-start: 0; } }
+@media (max-width: 760px) { .tr-head { display: none; } .tr-row { grid-template-columns: minmax(0, 1fr); } }
+
+#translationsSettings .tr-meter-text { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.tr-unsaved { color: var(--warn); font-weight: 600; }
+.tr-export-card { background: var(--panel-2); margin-top: 12px; margin-bottom: 4px; }
 </style>
 </head>
 <body>
@@ -1666,6 +1739,12 @@ codex</pre>
         <div id="pluginList" aria-busy="true"><p class="hint" data-i18n="s.plugins.loading">Loading the plugins…</p></div>
         <p class="hint" style="margin:10px 0 0" data-i18n="s.plugins.trust">A plugin you don't trust could send what it reads, its settings, and what you type into it, to someone else. Install plugins only from people you trust.</p>
       </div>
+      <!-- the user's corrections of the interface text (cfg.translations), drawn by renderTranslations -->
+      <div class="card" data-area="system" id="translationsSettings" data-keywords="translation translations language wording text override locale i18n">
+        <h3 data-i18n="s.tr.title">Translations</h3>
+        <p class="hint" style="margin:0 0 12px" data-i18n="s.tr.lead">Correct or complete the interface text in your language. Your corrections are saved with the other settings, survive updates and are sent to every paired phone.</p>
+        <div id="trApp"></div>
+      </div>
       <div class="card" data-area="system">
         <h3 data-i18n="s.localPort.title">Local port</h3>
         <p class="hint" style="margin:0 0 12px" data-i18n="s.localPort.lead">The address of this page and of the local API: 127.0.0.1 at this port, 8765 by default. Change it only if another program needs 8765. A new port applies after a restart: this page then opens at the new address and the installed AI agent hooks follow it. The GitHub Copilot CLI bridge does not: set its PHONEBOX_URL to the new address yourself. Spotify's redirect address contains the port: change it in your Spotify app too. Phones are not affected. A WSL distro that is not running keeps its hooks on the old port: start it, then restart the agent.</p>
@@ -1761,6 +1840,7 @@ codex</pre>
 <script src="../panel/locale-zz-rule-sentence.js"></script>
 <script src="../panel/locale-zz-colorscheme.js"></script>
 <script src="../panel/locale-zz-windowslock.js"></script>
+<script src="../panel/locale-zz-translations.js"></script>
 <script src="../panel/locale-zz-klipper.js"></script>
 <script src="../panel/locale-zz-octoprint.js"></script>
 <script src="../panel/locale-zz-websites.js"></script>
@@ -7692,6 +7772,7 @@ function applyLanguageUi(langPref) {
   document.querySelector('[data-bind="adbPath"]').placeholder = tc('auto-detected');
   fitLeads(); // translated intros can be shorter or longer than the old text
   measureHeader(); // and the header's buttons are words too
+  renderTranslations(); // the translations editor, in the page's language (its list only once it is on screen)
 }
 
 // Color scheme of this settings page: follow the system, or force light or dark. It is a per-browser
@@ -8063,6 +8144,8 @@ async function load({ keepView = false } = {}) {
   fillDefaults();
   // the saved language must be active before the first render: the settings page is built in JavaScript, so a browser
   // in English that has display.language = "vi" would otherwise render every editor in English and never rebuild them
+  // the saved corrections of the interface text apply to this page too (each checked against the English shipped here)
+  window.PhoneBoxI18n?.setOverrides?.(cfg.translations);
   if (window.PhoneBoxI18n) applyLanguageUi(cfg.display?.language || 'auto');
   else localizeCatalog();
   forgetDeckPics(); // the settings were just re-read: an icon may have been uploaded or removed elsewhere
@@ -8096,6 +8179,7 @@ function save() {
   return saving;
 }
 async function doSave() {
+  if (translationsBlockSave()) return false;
   if (!$('lhmHelp').hidden && !$('lhmPort').reportValidity()) return false;
   if (!$('mediaArtworkCard').hidden && !$('mediaArtworkOrigin').checkValidity()) {
     // the field may be in a setting that is not open (another one is): it is opened, so its message can be seen
@@ -8131,9 +8215,485 @@ async function doSave() {
   return true;
 }
 
+// ---------------------------------------------------------------- Settings › System › Translations
+// The user's corrections of the shipped interface text, kept in cfg.translations as { lang: { key: { text, source,
+// shipped } } }: source is the English text and shipped the translation it was made against, so an update that changes
+// either marks the string Needs review. Catalog and panel entries (tc/tp, keyed by their English text) are listed as
+// "tc:<English>" and "tp:<English>". i18n.js applies the saved ones to this page and to the panel, each checked again
+// against the English shipped here (overrideProblem); the agent refuses a save that breaks the same rule.
+const TR_PAGE = 40;
+const tr = { lang: '', q: '', filter: 'all', area: '', shown: TR_PAGE, exportOpen: false, exportTab: 'json', replaceOpen: false, importPlan: null, resetAsk: false };
+let trUi = null, trKeysCache = null, trSavedCache = { src: null, map: {} };
+const TR_TOKEN = /(\{\w+\}|<\/?[A-Za-z][^<>]*>)/;
+const trI18n = () => window.PhoneBoxI18n;
+// widgets whose strings are keyed w.<name>.…: the name the catalog gives them
+const TR_WIDGETS = { a: 'Audio', bambu: 'Bambu Lab', camera: 'Camera', checklist: 'Checklist', computerTime: 'Computer time', console: 'App console',
+  dictate: 'Dictate', discord: 'Discord', gh: 'GitHub', ghstars: 'GitHub stars', haVoice: 'Home Assistant voice', hermes: 'Hermes', jellyfin: 'Jellyfin',
+  klipper: 'Klipper', lyrics: 'Lyrics', mail: 'Mail', note: 'Note', octoprint: 'OctoPrint', spl: 'Spotify playlists', steam: 'Steam friends',
+  steamlib: 'Steam library', trello: 'Trello', websites: 'Websites' };
+
+// every string of the interface: the dictionary keys, then the catalog and panel entries by their English text
+function trKeys() {
+  const I18n = trI18n();
+  if (trKeysCache) return trKeysCache;
+  const catalog = new Set(), panel = new Set();
+  for (const map of Object.values(I18n.CATALOG)) for (const k of Object.keys(map || {})) catalog.add(k);
+  for (const map of Object.values(I18n.PANEL)) for (const k of Object.keys(map || {})) panel.add(k);
+  trKeysCache = [...Object.keys(I18n.STRINGS.en).sort(), ...[...catalog].sort().map((k) => 'tc:' + k), ...[...panel].sort().map((k) => 'tp:' + k)];
+  return trKeysCache;
+}
+const trEnglish = (key) => trI18n().englishOf(key) ?? '';
+// the translation this build ships, before any override
+function trShipped(lang, key) {
+  const I18n = trI18n();
+  const own = (map, k) => (map && Object.prototype.hasOwnProperty.call(map, k) ? map[k] : undefined);
+  if (key.startsWith('tc:')) return own(I18n.CATALOG[lang], key.slice(3)) ?? key.slice(3);
+  if (key.startsWith('tp:')) return own(I18n.PANEL[lang], key.slice(3)) ?? key.slice(3);
+  return own(I18n.STRINGS[lang], key) ?? I18n.STRINGS.en[key];
+}
+const trTokens = (s) => String(s || '').split(TR_TOKEN).filter((_, i) => i % 2 === 1);
+function trProblem(english, text) {
+  const p = trI18n().overrideProblem(english, text);
+  if (!p) return '';
+  if (p.kind === 'keep') return t('s.tr.err.keep', { tokens: p.tokens.join(', ') });
+  if (p.kind === 'remove') return t('s.tr.err.remove', { tokens: p.tokens.join(', ') });
+  if (p.kind === 'long') return t('s.tr.err.long', { n: p.max });
+  return t('s.tr.err.unclosed');
+}
+function trArea(key) {
+  if (key.startsWith('tc:')) return { id: 'catalog', label: t('s.tr.area.catalog') };
+  if (key.startsWith('tp:')) return { id: 'panel', label: t('s.tr.area.panel') };
+  const [p, q] = key.split('.');
+  if (['panel', 'pq', 'pace', 'sess', 'status', 'appUpdate', 'cast', 'bp'].includes(p)) return { id: 'panel', label: t('s.tr.area.panel') };
+  if (p === 's' || p === 'lang') return { id: 'settings', label: t('s.tr.area.settings') };
+  if (p === 'wx') return { id: 'w:weather', label: t('s.tr.area.widget', { name: tc('Weather') }) };
+  if (p === 'w' && TR_WIDGETS[q] && key.split('.').length > 2) return { id: 'w:' + q, label: t('s.tr.area.widget', { name: tc(TR_WIDGETS[q]) }) };
+  if (p === 'w') return { id: 'widgets', label: t('s.tr.area.widgets') };
+  return { id: 'shared', label: t('s.tr.area.shared') };
+}
+// plural pairs share a stem: panel.instanceOne / panel.instanceMany
+function trPlural(key) {
+  const m = key.match(/^(.*)(One|Many)$/);
+  return m && trI18n().STRINGS.en[m[1] + (m[2] === 'One' ? 'Many' : 'One')] !== undefined ? m[2] : '';
+}
+const trOv = (lang = tr.lang) => cfg.translations?.[lang] || {};
+const trIntended = () => cfg.translationsIntended?.[tr.lang] || [];
+function trSaved(lang = tr.lang) {
+  if (trSavedCache.src !== saved) {
+    let map = {};
+    try { map = JSON.parse(saved).translations || {}; } catch (_) { }
+    trSavedCache = { src: saved, map };
+  }
+  return trSavedCache.map[lang] || {};
+}
+const trValue = (key) => trOv()[key]?.text ?? trShipped(tr.lang, key);
+// the same English text translated in more than one way (unless marked as meant: Clear a list / a clear sky)
+function trVariants() {
+  const by = new Map();
+  for (const k of trKeys()) {
+    const en = trEnglish(k);
+    (by.get(en) || by.set(en, []).get(en)).push([k, trValue(k)]);
+  }
+  return by;
+}
+function trInfo(key, groups) {
+  const en = trEnglish(key), shipped = trShipped(tr.lang, key), o = trOv()[key];
+  const value = o ? o.text : shipped;
+  const stale = !!o && !key.startsWith('tc:') && !key.startsWith('tp:') && o.source !== en;
+  // an update may also ship a new translation: the same as the override (no longer needed), or another one
+  const nowShipped = !!o && o.text === shipped;
+  const shippedChanged = !!o && !nowShipped && o.shipped != null && o.shipped !== shipped;
+  const savedO = trSaved()[key];
+  const edited = (savedO ? savedO.text : shipped) !== value || (!!savedO && !o);
+  const count = (list) => list.reduce((m, v) => m.set(v, (m.get(v) || 0) + 1), new Map());
+  const others = [...count((groups?.get(en) || []).filter(([k]) => k !== key).map(([, v]) => v))].filter(([v]) => v !== value);
+  return {
+    key, en, shipped, value, o, stale, nowShipped, shippedChanged, review: stale || nowShipped || shippedChanged, edited,
+    err: o ? trProblem(en, o.text) : '', same: !o && shipped === en, area: trArea(key), plural: trPlural(key),
+    others, inconsistent: others.length > 0 && !trIntended().includes(key),
+  };
+}
+const trAll = () => { const g = trVariants(); return trKeys().map((k) => trInfo(k, g)); };
+/** How many overrides would be refused (any language): Save waits until they are fixed. */
+function translationsInvalid() {
+  let n = 0;
+  for (const [lang, map] of Object.entries(cfg.translations || {}))
+    for (const [key, o] of Object.entries(map || {})) {
+      const english = trI18n()?.englishOf(key);
+      if (english !== undefined && trI18n().overrideProblem(english, o?.text ?? '')) n++;
+    }
+  return n;
+}
+
+function trSet(key, text) {
+  cfg.translations ??= {};
+  const map = (cfg.translations[tr.lang] ??= {});
+  const shipped = trShipped(tr.lang, key);
+  if (text === '' || text === shipped) delete map[key];
+  else map[key] = { text, source: trEnglish(key), shipped };
+  if (!Object.keys(map).length) delete cfg.translations[tr.lang];
+  changed();
+}
+// a string that only needs a new "source" or "shipped" (Keep my text) keeps its text
+function trKeep(key) {
+  const o = trOv()[key];
+  if (o) { o.source = trEnglish(key); o.shipped = trShipped(tr.lang, key); changed(); }
+}
+function trUndo(key) {
+  const was = trSaved()[key];
+  cfg.translations ??= {};
+  const map = (cfg.translations[tr.lang] ??= {});
+  if (was) map[key] = JSON.parse(JSON.stringify(was)); else delete map[key];
+  if (!Object.keys(map).length) delete cfg.translations[tr.lang];
+  changed();
+}
+function trSetIntended(key) {
+  cfg.translationsIntended ??= {};
+  cfg.translationsIntended[tr.lang] = [...new Set([...(cfg.translationsIntended[tr.lang] || []), key])].sort();
+  changed();
+}
+
+// the strings a language ships in English, worked out once per language (the dictionaries do not change)
+const trSameCache = new Map();
+function trCoverage(lang) {
+  const keys = trKeys();
+  if (!trSameCache.has(lang)) trSameCache.set(lang, new Set(keys.filter((k) => trShipped(lang, k) === trEnglish(k))));
+  const sameShipped = trSameCache.get(lang);
+  const own = cfg.translations?.[lang] || {};
+  let same = sameShipped.size;
+  for (const k of Object.keys(own)) if (sameShipped.has(k)) same--;
+  return { pct: Math.floor((keys.length - same) / keys.length * 100), overrides: Object.keys(own).length };
+}
+
+function trBuild() {
+  const host = $('trApp');
+  const I18n = trI18n();
+  const langs = I18n.LANGUAGES.filter((l) => l.code !== 'en');
+  const langSel = h('select', { id: 'trLang', onchange: (e) => { tr.lang = e.target.value; tr.shown = TR_PAGE; tr.importPlan = null; tr.resetAsk = false; trDraw(); } },
+    langs.map((l) => h('option', { value: l.code, lang: l.code === 'zh' ? 'zh-Hans' : l.code }, l.nativeName)));
+  const areaSel = h('select', { id: 'trArea', onchange: (e) => { tr.area = e.target.value; tr.shown = TR_PAGE; trDrawList(); } });
+  const search = h('input', { type: 'search', id: 'trSearch', placeholder: t('s.tr.searchPh'), style: { width: '100%' },
+    oninput: (e) => { tr.q = e.target.value; tr.shown = TR_PAGE; trDrawList(); } });
+  const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async (e) => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (f) trPlanImport(await f.text(), f.name);
+  } });
+  trUi = {
+    langSel, areaSel, search, file,
+    meterText: h('div', { class: 'hint tr-meter-text' }),
+    meter: h('div', { class: 'tr-meter', 'aria-hidden': 'true' }),
+    chips: h('div', { class: 'pal-chips', role: 'group', 'aria-label': t('s.tr.f.label') }),
+    replaceBox: h('div', { class: 'tr-panel', hidden: true }),
+    importBox: h('div', { class: 'tr-panel', hidden: true }),
+    exportBox: h('div', { class: 'tr-export', hidden: true }),
+    list: h('div', { class: 'tr-list' }),
+    count: h('p', { class: 'pal-count', style: { margin: '8px 0 0' } }),
+    foot: h('div', { class: 'tr-foot' }),
+  };
+  const tool = (label, id, onclick) => h('button', { class: 'btn', type: 'button', id, onclick }, label);
+  host.replaceChildren(
+    h('div', { class: 'tr-bar' },
+      h('div', { class: 'field' }, h('label', { for: 'trLang' }, t('s.tr.language')), langSel),
+      h('div', { class: 'field' }, h('label', { for: 'trArea' }, t('s.tr.shownIn')), areaSel),
+      h('div', { class: 'field', style: { flex: '1 1 220px' } }, h('label', { for: 'trSearch' }, t('s.tr.search')), search)),
+    h('div', { class: 'tr-tools' },
+      tool(t('s.tr.findReplace'), 'trReplaceBtn', () => { tr.replaceOpen = !tr.replaceOpen; trDrawReplace(); }),
+      tool(t('s.tr.import'), 'trImportBtn', () => file.click()),
+      tool(t('s.tr.export'), 'trExportBtn', () => { tr.exportOpen = !tr.exportOpen; trDrawExport(); }), file,
+      h('span', { class: 'hint tr-legend' }, h('span', { class: 'tr-src' }, h('mark', { class: 'ph' }, '{n}')), ' ', t('s.tr.placeholder'), ' · ',
+        h('span', { class: 'tr-src' }, h('mark', { class: 'tag' }, '<b>')), ' ', t('s.tr.tag')),
+      h('span', { class: 'hint tr-keys' }, h('kbd', {}, 'Enter'), ' ', t('s.tr.keysNext'), ' · ', h('kbd', {}, 'Shift'), '+', h('kbd', {}, 'Enter'), ' ', t('s.tr.keysNewLine'))),
+    h('div', { style: { marginTop: '14px' } }, trUi.meterText, trUi.meter),
+    trUi.chips, trUi.replaceBox, trUi.importBox, trUi.exportBox, trUi.list, trUi.count, trUi.foot,
+    h('p', { class: 'hint', style: { marginTop: '12px' } }, t('s.tr.foot')));
+}
+
+function renderTranslations() {
+  const I18n = trI18n();
+  if (!$('trApp') || !I18n?.overrideProblem) return;
+  const langs = I18n.LANGUAGES.filter((l) => l.code !== 'en').map((l) => l.code);
+  if (!langs.includes(tr.lang)) tr.lang = langs.includes(I18n.getLang()) ? I18n.getLang() : langs.includes('fr') ? 'fr' : langs[0];
+  trBuild(); // again on every load: the page's language may have changed
+  // the list (thousands of strings) is drawn once the setting is on screen, not with the rest of the page
+  if (trSeen) { trDraw(); return; }
+  trObserver ??= new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting) || trSeen) return;
+    trSeen = true; trObserver.disconnect(); trDraw();
+  });
+  trObserver.observe($('trApp'));
+}
+let trSeen = false, trObserver = null;
+
+function trRows(all) {
+  const q = tr.q.trim().toLowerCase();
+  return all.filter((r) => {
+    if (tr.filter === 'override' && !r.o) return false;
+    if (tr.filter === 'review' && !r.review) return false;
+    if (tr.filter === 'same' && !r.same) return false;
+    if (tr.filter === 'invalid' && !r.err) return false;
+    if (tr.filter === 'inconsistent' && !r.inconsistent) return false;
+    if (tr.area && r.area.id !== tr.area) return false;
+    return !q || (r.key + '\n' + r.en + '\n' + r.value).toLowerCase().includes(q);
+  });
+}
+
+function trDraw() { trUi.langSel.value = tr.lang; trDrawList(); trDrawExport(); trDrawReplace(); trDrawImport(); }
+
+function trDrawStats(all) {
+  const n = { all: all.length, override: 0, review: 0, same: 0, invalid: 0, inconsistent: 0 };
+  for (const r of all) { if (r.o) n.override++; if (r.review) n.review++; if (r.same) n.same++; if (r.err) n.invalid++; if (r.inconsistent) n.inconsistent++; }
+  if (tr.filter === 'invalid' && !n.invalid) tr.filter = 'all'; // nothing left to fix: back to every string
+  const pct = Math.floor((all.length - n.same) / all.length * 100);
+  for (const opt of trUi.langSel.options) {
+    const lang = trI18n().LANGUAGES.find((l) => l.code === opt.value);
+    const c = trCoverage(opt.value);
+    opt.textContent = c.overrides ? t('s.tr.langOptionOv', { lang: lang.nativeName, p: c.pct, o: c.overrides }) : t('s.tr.langOption', { lang: lang.nativeName, p: c.pct });
+  }
+  const own = all.length - n.same - n.override;
+  trUi.meterText.replaceChildren(
+    h('span', {}, t('s.tr.stats', { n: all.length.toLocaleString(), o: n.override, s: n.same })),
+    h('span', {}, t('s.tr.coverage', { p: pct })));
+  trUi.meter.replaceChildren(
+    h('i', { style: { width: (own / all.length * 100) + '%', background: 'var(--accent)' } }),
+    h('i', { style: { width: (n.override / all.length * 100) + '%', background: 'color-mix(in srgb, var(--accent) 45%, var(--panel))' } }));
+  const chip = (id, label) => h('button', { type: 'button', class: 'pal-chip', 'data-filter': id, 'aria-pressed': String(tr.filter === id),
+    onclick: () => { tr.filter = id; tr.shown = TR_PAGE; trDrawList(); } }, label, h('span', { class: 'pal-chip-n' }, n[id].toLocaleString()));
+  trUi.chips.replaceChildren(chip('all', t('s.tr.f.all')), chip('override', t('s.tr.f.override')), chip('review', t('s.tr.f.review')),
+    chip('same', t('s.tr.f.same')), chip('inconsistent', t('s.tr.f.inconsistent')), ...(n.invalid || tr.filter === 'invalid' ? [chip('invalid', t('s.tr.f.invalid'))] : []));
+  const areas = new Map();
+  for (const r of all) { const a = areas.get(r.area.id) || areas.set(r.area.id, { label: r.area.label, n: 0 }).get(r.area.id); a.n++; }
+  const order = [...areas].sort((x, y) => (x[0].startsWith('w:') - y[0].startsWith('w:')) || x[1].label.localeCompare(y[1].label));
+  trUi.areaSel.replaceChildren(h('option', { value: '' }, t('s.tr.everywhere', { n: all.length })),
+    ...order.map(([id, a]) => h('option', { value: id }, `${a.label} (${a.n})`)));
+  trUi.areaSel.value = areas.has(tr.area) ? tr.area : '';
+}
+
+// the searched words, marked where they are found
+function trHits(text, q) {
+  q = (q || '').trim();
+  if (!q) return [text];
+  const re = new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+  return text.split(re).map((p, i) => (i % 2 ? h('mark', { class: 'hit' }, p) : p));
+}
+// placeholders and tags in two colours, one the English text does not have in red
+function trMarked(s, ok, q) {
+  return String(s).split(TR_TOKEN).flatMap((p, i) => (i % 2
+    ? [h('mark', { class: (p[0] === '<' ? 'tag' : 'ph') + (ok && !ok.includes(p) ? ' bad' : ''), title: p[0] === '<' ? t('s.tr.tag') : t('s.tr.placeholder') }, p)]
+    : trHits(p, q)));
+}
+
+function trRow(r, next) {
+  const ta = h('textarea', { rows: 2, 'aria-label': r.key, spellcheck: 'true', lang: tr.lang === 'zh' ? 'zh-Hans' : tr.lang, dir: 'auto' });
+  ta.value = r.value;
+  const back = h('div', { class: 'tr-back', 'aria-hidden': 'true' });
+  const enTokens = trTokens(r.en);
+  // the field grows with its text, so a long hint is read whole
+  const fit = () => { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 2) + 'px'; };
+  const drawBack = () => { back.replaceChildren(...trMarked(ta.value, enTokens, tr.q), '​'); fit(); back.scrollTop = ta.scrollTop; };
+  ta.addEventListener('scroll', () => { back.scrollTop = ta.scrollTop; });
+  drawBack();
+  const shownKey = r.key.startsWith('tc:') || r.key.startsWith('tp:') ? r.key.slice(0, 2) : r.key;
+  const meta = h('div', { class: 'tr-meta' }), below = h('div'), was = h('div');
+  const row = h('div', { class: 'tr-row' + (r.plural ? ' tr-plural ' + r.plural.toLowerCase() : ''), 'data-key': r.key },
+    h('div', {},
+      h('div', { class: 'tr-key' }, trHits(shownKey, tr.q), r.plural ? h('span', { class: 'tr-pl' }, r.plural === 'One' ? t('s.tr.pluralOne') : t('s.tr.pluralMany')) : null),
+      h('div', { class: 'tr-en tr-src', lang: 'en', dir: 'ltr' }, trMarked(r.en, null, tr.q)),
+      h('div', { class: 'tr-where' }, h('span', {}, r.area.label)), was),
+    h('div', {}, meta, h('div', { class: 'tr-field' }, back, ta), below));
+  const paint = (x) => {
+    row.classList.toggle('edited', x.edited);
+    was.replaceChildren(x.stale ? h('div', { class: 'tr-was' }, h('b', {}, t('s.tr.englishWas')), t('s.tr.was'), ' ', h('s', {}, x.o.source)) : '');
+    ta.setAttribute('aria-invalid', String(!!x.err));
+    const badge = x.stale ? h('span', { class: 'tr-badge rv' }, t('s.tr.b.englishChanged')) : x.shippedChanged ? h('span', { class: 'tr-badge rv' }, t('s.tr.b.shippedChanged'))
+      : x.nowShipped ? h('span', { class: 'tr-badge' }, t('s.tr.b.nowShipped')) : x.o ? h('span', { class: 'tr-badge ov' }, t('s.tr.b.yours'))
+      : x.same ? h('span', { class: 'tr-badge en' }, t('s.tr.f.same')) : h('span', { class: 'tr-badge' }, t('s.tr.b.shipped'));
+    // only worth a word when the text may no longer fit where the English does (a tile, a button)
+    const longer = x.en.length && x.value.length > x.en.length * 1.3 + 4;
+    meta.replaceChildren(badge, x.edited ? h('span', { class: 'tr-unsaved' }, t('s.tr.notSaved')) : '', h('span', { style: { flex: '1' } }),
+      longer ? h('span', { class: 'tr-long' }, t('s.tr.longer', { p: Math.round((x.value.length / x.en.length - 1) * 100) })) : '');
+    const acts = h('div', { class: 'tr-acts' });
+    if (x.stale || x.shippedChanged) acts.append(h('button', { class: 'btn sm', type: 'button', onclick: () => { trKeep(x.key); refresh(true); } }, t('s.tr.keep')));
+    if (x.o) acts.append(h('button', { class: 'btn sm', type: 'button', 'data-act': 'reset', onclick: () => { trSet(x.key, ''); ta.value = trValue(x.key); drawBack(); refresh(true); } },
+      x.nowShipped ? t('s.tr.remove') : x.shippedChanged ? t('s.tr.useNew') : t('s.tr.reset')));
+    if (x.edited) acts.append(h('button', { class: 'btn sm', type: 'button', 'data-act': 'undo', title: t('s.tr.undoTitle'), onclick: () => { trUndo(x.key); ta.value = trValue(x.key); drawBack(); refresh(true); } }, t('s.tr.undo')));
+    const update = x.shippedChanged ? h('div', { class: 'tr-was' }, h('b', {}, t('s.tr.shippedWas')), t('s.tr.was'), ' ', h('s', {}, x.o.shipped), h('br'), t('s.tr.now'), ' ', trMarked(x.shipped))
+      : x.nowShipped ? h('div', { class: 'tr-incon' }, t('s.tr.nowShippedHint')) : '';
+    const incon = x.inconsistent ? h('div', { class: 'tr-incon' },
+      h('div', {}, t('s.tr.alsoTranslated', { en: x.en }), ' ', ...x.others.flatMap(([v, c], i) => [i ? ', ' : '', h('q', {}, v), c > 1 ? ` (${c}×)` : ''])),
+      h('div', { class: 'tr-acts' },
+        ...x.others.slice(0, 2).map(([v]) => h('button', { class: 'btn sm', type: 'button', onclick: () => { trSet(x.key, v); ta.value = trValue(x.key); drawBack(); trDrawList(); } }, t('s.tr.use', { text: v.length > 40 ? v.slice(0, 40) + '…' : v }))),
+        h('button', { class: 'btn sm', type: 'button', onclick: () => { trSetIntended(x.key); trDrawList(); } }, t('s.tr.onPurpose')))) : '';
+    below.replaceChildren(x.err ? h('div', { class: 'tr-err', role: 'alert' }, x.err) : '',
+      x.o && x.shipped !== x.o.text && !x.shippedChanged ? h('div', { class: 'tr-ship' }, t('s.tr.shippedLine'), ' ', trMarked(x.shipped)) : '', update, incon, acts);
+  };
+  // typing keeps the row where it is, even when it leaves the filter shown (an edit made against the current English
+  // also answers its Needs review); the buttons redraw the list
+  const refresh = (all) => {
+    const x = trInfo(r.key, trVariants());
+    paint(x);
+    if (all) trDrawList(); else trDrawStats(trAll());
+  };
+  ta.addEventListener('input', () => { trSet(r.key, ta.value); drawBack(); refresh(); });
+  // Enter moves on to the next string, Shift+Enter keeps a new line (some texts have two lines)
+  ta.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+    e.preventDefault();
+    const fields = [...trUi.list.querySelectorAll('.tr-row textarea')], i = fields.indexOf(ta);
+    if (fields[i + 1]) { fields[i + 1].focus(); fields[i + 1].select(); } else next?.();
+  });
+  paint(trInfo(r.key, trVariants()));
+  requestAnimationFrame(fit);
+  return row;
+}
+
+function trDrawList() {
+  const all = trAll();
+  trDrawStats(all);
+  const list = trRows(all);
+  const shown = list.slice(0, tr.shown);
+  const more = () => { tr.shown += TR_PAGE * 2; trDrawList(); };
+  const lang = trI18n().LANGUAGES.find((l) => l.code === tr.lang);
+  trUi.list.replaceChildren(
+    h('div', { class: 'tr-head' }, h('span', {}, t('s.tr.colEnglish')), h('span', {}, lang?.nativeName || tr.lang)),
+    ...(shown.length ? shown.map((r) => trRow(r, list.length > shown.length ? more : null)) : [h('p', { class: 'hint', style: { padding: '18px 14px', margin: 0 } }, t('s.tr.noMatch'))]),
+    ...(list.length > shown.length ? [h('div', { class: 'tr-more' }, h('button', { class: 'btn sm', type: 'button', onclick: more },
+      t('s.tr.more', { n: Math.min(TR_PAGE * 2, list.length - shown.length) })))] : []));
+  trUi.count.textContent = list.length ? t('s.tr.countShown', { shown: shown.length.toLocaleString(), total: list.length.toLocaleString() }) : '';
+  trDrawFoot();
+}
+
+// find and replace, in the strings the list shows (the filters narrow it); placeholders and tags never change
+function trDrawReplace() {
+  const box = trUi.replaceBox;
+  box.hidden = !tr.replaceOpen;
+  if (!tr.replaceOpen) return;
+  const find = h('input', { type: 'text', id: 'trFind' });
+  const repl = h('input', { type: 'text', id: 'trRepl' });
+  const word = h('input', { type: 'checkbox', id: 'trWord', checked: true });
+  const go = h('button', { class: 'btn primary', type: 'button', id: 'trReplaceGo', onclick: () => {
+    if (!find.value) return;
+    const esc = find.value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(word.checked ? `(?<![\\p{L}\\p{N}])${esc}(?![\\p{L}\\p{N}])` : esc, 'gu');
+    let n = 0;
+    for (const r of trRows(trAll())) {
+      const v = r.value.split(TR_TOKEN).map((p, i) => (i % 2 ? p : p.replace(re, () => (n++, repl.value)))).join('');
+      if (v !== r.value) trSet(r.key, v);
+    }
+    toast(n ? t('s.tr.replaced', { n }) : t('s.tr.notFound'), !n);
+    trDrawList();
+  } }, t('s.tr.replaceGo'));
+  box.replaceChildren(h('div', { class: 'row', style: { alignItems: 'flex-end' } },
+    h('div', { class: 'field', style: { flex: '1 1 180px', marginBottom: 0 } }, h('label', { for: 'trFind' }, t('s.tr.find')), find),
+    h('div', { class: 'field', style: { flex: '1 1 180px', marginBottom: 0 } }, h('label', { for: 'trRepl' }, t('s.tr.replaceWith')), repl),
+    h('label', { class: 'check', for: 'trWord' }, word, t('s.tr.wholeWords')), go,
+    h('button', { class: 'btn', type: 'button', onclick: () => { tr.replaceOpen = false; trDrawReplace(); } }, t('s.tr.close'))),
+    h('p', { class: 'hint', style: { margin: '8px 0 0' } }, t('s.tr.replaceHint')));
+}
+
+// import a translations.json file ({ "fr": { "key": "text" } }), with a preview before anything changes
+function trPlanImport(text, name) {
+  let data;
+  try { data = JSON.parse(text); } catch (_) { toast(t('s.tr.notFile', { name }), true); return; }
+  const map = data?.[tr.lang];
+  if (!map || typeof map !== 'object') { toast(t('s.tr.noLang', { name }), true); return; }
+  const items = Object.entries(map).map(([key, value]) => {
+    const text = typeof value === 'string' ? value : value && typeof value.text === 'string' ? value.text : null;
+    const english = trI18n().englishOf(key);
+    if (english === undefined) return { key, text: String(text ?? ''), kind: 'unknown' };
+    const why = text == null ? t('s.tr.err.unclosed') : trProblem(english, text);
+    if (why) return { key, text: String(text ?? ''), kind: 'invalid', why };
+    const mine = trValue(key);
+    if (mine === text) return { key, text, kind: 'same' };
+    return { key, text, kind: trOv()[key] ? 'conflict' : 'new', mine };
+  });
+  tr.importPlan = { name, items, replace: false };
+  trDrawImport();
+}
+function trDrawImport() {
+  const box = trUi.importBox, plan = tr.importPlan;
+  box.hidden = !plan;
+  if (!plan) return;
+  const by = (k) => plan.items.filter((i) => i.kind === k);
+  const take = () => [...by('new'), ...(plan.replace ? by('conflict') : [])];
+  const label = { new: t('s.tr.i.new'), conflict: t('s.tr.i.conflict'), same: t('s.tr.i.same'), unknown: t('s.tr.i.unknown'), invalid: t('s.tr.i.invalid') };
+  const rep = h('input', { type: 'checkbox', id: 'trImpRep', checked: plan.replace, onchange: (e) => { plan.replace = e.target.checked; trDrawImport(); } });
+  box.replaceChildren(
+    h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('b', {}, t('s.tr.importTitle', { name: plan.name, n: plan.items.length })),
+      h('div', { class: 'row', style: { gap: '8px' } },
+        h('button', { class: 'btn primary', type: 'button', id: 'trImportApply', disabled: !take().length, onclick: () => {
+          const list = take();
+          for (const i of list) trSet(i.key, i.text);
+          toast(t('s.tr.imported', { n: list.length })); tr.importPlan = null; trDrawImport(); trDrawList();
+        } }, t('s.tr.apply', { n: take().length })),
+        h('button', { class: 'btn', type: 'button', onclick: () => { tr.importPlan = null; trDrawImport(); } }, t('s.cancel')))),
+    by('conflict').length ? h('label', { class: 'check', for: 'trImpRep', style: { margin: '8px 0 0' } }, rep, t('s.tr.replaceMine', { n: by('conflict').length })) : '',
+    h('div', { class: 'tr-imp' }, ...plan.items.map((i) => h('div', { class: 'tr-imp-row ' + i.kind },
+      h('span', { class: 'tr-badge' + (i.kind === 'new' ? ' ov' : i.kind === 'conflict' ? ' rv' : i.kind === 'same' ? '' : ' en') }, label[i.kind]),
+      h('code', {}, i.key),
+      h('span', {}, i.kind === 'conflict' || i.kind === 'new' ? [h('s', {}, i.mine), ' → ', i.text] : i.kind === 'invalid' ? [i.text, ' — ', i.why] : i.text)))));
+}
+
+function trDrawFoot() {
+  const n = Object.keys(trOv()).length;
+  const lang = trI18n().LANGUAGES.find((l) => l.code === tr.lang)?.nativeName || tr.lang;
+  if (!tr.resetAsk) {
+    trUi.foot.replaceChildren(h('button', { class: 'btn danger', type: 'button', id: 'trResetAll', disabled: !n, onclick: () => { tr.resetAsk = true; trDrawFoot(); } }, t('s.tr.resetAll', { lang })));
+    return;
+  }
+  trUi.foot.replaceChildren(h('div', { class: 'tr-confirm', role: 'alert' },
+    h('span', {}, t('s.tr.resetAsk', { n, lang })),
+    h('button', { class: 'btn danger', type: 'button', id: 'trResetConfirm', onclick: () => { for (const k of Object.keys(trOv())) trSet(k, ''); tr.resetAsk = false; trDrawList(); } }, t('s.tr.removeAll')),
+    h('button', { class: 'btn', type: 'button', onclick: () => { tr.resetAsk = false; trDrawFoot(); } }, t('s.cancel'))));
+}
+
+// the saved overrides, as a translations.json file or as a change to the shipped dictionary for a pull request
+function trExportText() {
+  const map = trSaved();
+  const keys = Object.keys(map).sort();
+  if (tr.exportTab === 'json') return JSON.stringify({ [tr.lang]: Object.fromEntries(keys.map((k) => [k, map[k].text])) }, null, 2);
+  const q = (s) => JSON.stringify(s);
+  const file = (k) => (k.startsWith('tc:') ? 'CATALOG' : k.startsWith('tp:') ? 'PANEL' : 'STRINGS');
+  return keys.map((k) => [`@@ ${file(k)}.${tr.lang} @@`, `-  ${q(k.replace(/^t[cp]:/, ''))}: ${q(trShipped(tr.lang, k))},`, `+  ${q(k.replace(/^t[cp]:/, ''))}: ${q(map[k].text)},`].join('\n')).join('\n');
+}
+function trDrawExport() {
+  const box = trUi.exportBox;
+  box.hidden = !tr.exportOpen;
+  if (!tr.exportOpen) return;
+  const n = Object.keys(trSaved()).length;
+  const pre = h('pre', { dir: 'ltr' }, trExportText());
+  const seg = h('div', { class: 'seg' }, ...[['json', 'translations.json'], ['diff', t('s.tr.diff')]].map(([id, label]) =>
+    h('button', { type: 'button', class: tr.exportTab === id ? 'on' : '', onclick: () => { tr.exportTab = id; trDrawExport(); } }, label)));
+  const copy = h('button', { class: 'btn sm', type: 'button', onclick: async () => {
+    try { await navigator.clipboard.writeText(pre.textContent); toast(t('s.tr.copied')); } catch (_) { toast(t('s.tr.copyRefused'), true); } } }, t('s.tr.copy'));
+  const download = h('button', { class: 'btn sm', type: 'button', onclick: () => {
+    const a = h('a', { href: URL.createObjectURL(new Blob([pre.textContent], { type: 'application/json' })), download: tr.exportTab === 'json' ? 'translations.json' : `translations-${tr.lang}.diff` });
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  } }, t('s.tr.download'));
+  box.replaceChildren(h('div', { class: 'card tr-export-card' },
+    h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('b', {}, t('s.tr.exportTitle', { n })),
+      h('div', { class: 'row', style: { gap: '8px' } }, seg, copy, download, h('button', { class: 'btn sm', type: 'button', onclick: () => { tr.exportOpen = false; trDrawExport(); } }, t('s.tr.close')))),
+    h('p', { class: 'hint', style: { margin: '8px 0 0' } }, tr.exportTab === 'json' ? t('s.tr.exportJsonHint') : t('s.tr.exportDiffHint')),
+    pre));
+}
+// Save waits while an override is broken, as it does for the other invalid fields: the list shows the ones to fix
+function translationsBlockSave() {
+  const n = translationsInvalid();
+  if (!n) return false;
+  // the list shows one language: the first one with a broken override
+  const I18n = trI18n();
+  const broken = Object.entries(cfg.translations || {}).find(([, map]) => Object.entries(map || {}).some(([key, o]) =>
+    I18n.englishOf(key) !== undefined && I18n.overrideProblem(I18n.englishOf(key), o?.text ?? '')));
+  if (broken && trUi && broken[0] !== tr.lang) { tr.lang = broken[0]; trUi.langSel.value = tr.lang; }
+  const card = $('translationsSettings');
+  if (card && card.offsetParent === null) { location.hash = `#s/${card.dataset.area}/${card.dataset.slug}`; route(); }
+  if (trUi) { trSeen = true; tr.filter = 'invalid'; tr.shown = TR_PAGE; trDraw(); }
+  toast(t('s.tr.saveBlocked', { n }), true);
+  return true;
+}
+
 $('save').onclick = save;
 // one step in the pictures' queue: a picture chosen while it waits is uploaded after it, never halfway through
-$('revert').onclick = () => !phoneActionPending && queuePicture(() => { cfg = JSON.parse(saved); forgetDeckPics(); renderPages(); renderDeck(); renderRules(); renderCalendars(); renderFeeds(); renderCameras(); renderConsole(); renderNetAdapters(); renderPhones(); renderCharge(); bindForm(); changed(); return restorePictures(); });
+$('revert').onclick = () => !phoneActionPending && queuePicture(() => { cfg = JSON.parse(saved); forgetDeckPics(); renderPages(); renderDeck(); renderRules(); renderCalendars(); renderFeeds(); renderCameras(); renderConsole(); renderNetAdapters(); renderPhones(); renderCharge(); renderTranslations(); bindForm(); changed(); return restorePictures(); });
 // With two or more phones connected, the arrow next to Open on phone lists them (#1320). The ticks last until the page
 // is reloaded and are never saved: nothing ticked opens on every phone, as before.
 let openPhoneIds = new Set();
@@ -8982,7 +9542,7 @@ $('applyJson').onclick = () => {
     fillDefaults();
     $('jsonErr').textContent = '';
     forgetDeckPics();
-    renderPages(); renderDeck(); renderRules(); renderCalendars(); renderFeeds(); renderCameras(); renderConsole(); renderNetAdapters(); renderPhones(); renderCharge(); bindForm(); changed(); toast(t('s.jsonLoaded'));
+    renderPages(); renderDeck(); renderRules(); renderCalendars(); renderFeeds(); renderCameras(); renderConsole(); renderNetAdapters(); renderPhones(); renderCharge(); renderTranslations(); bindForm(); changed(); toast(t('s.jsonLoaded'));
   }
   catch (e) { $('jsonErr').textContent = e instanceof SyntaxError ? tc('Invalid settings JSON.') : e.message; }
 };
