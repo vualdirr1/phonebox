@@ -45,6 +45,25 @@ Instead of the qBittorrent-only widget planned upstream (#1243).
   option is on.
 - Credentials stay on the computer; local address or https only.
 
+### 3. "Dev version" for builds from a fork
+
+A build made from a fork should know it, and never be replaced by the official release behind my back. I plan to
+propose this upstream as issues; until then it lives here. Notes: `upstream-drafts/idee-mises-a-jour-fork.md` in the
+project files.
+
+- **Origin recorded at build time:** repository, branch, commit and the official version it is based on.
+- **Version shown:** an official build is unchanged. A fork build shows its own version, for example
+  "custom · based on 0.11.6", and next to it "official: 0.11.8 available", for information only.
+- **Branch choice:** pick which branch of the fork to follow (for example `custom`, `preview` or `main`), and switch
+  between them from Settings.
+- **Update button:** on a fork build it installs only builds of the fork and of the chosen branch. It never installs
+  the official release, which would overwrite my version; for that one it only says "merge it into your fork".
+- **Auto-update off by default** on a fork build (`Updates.Auto`, today `true` for everyone), still possible to turn
+  on in Settings.
+- **Fork badge** in the panel, the About screen and bug reports, so a screenshot shows at once that it is a fork.
+- **Related ideas** from the same notes: a dated config backup before each update, going back to the previous version,
+  the changelog shown before installing, and waiting a few days after a release.
+
 ## Ideas to evaluate
 
 In order of likely value:
