@@ -161,3 +161,50 @@ test('every language has all the sentence strings and the new labels', async ({ 
   expect(result.keys).toBeGreaterThan(50);
   expect(result.out).toEqual([]);
 });
+
+test('Discord voice events translate, filter and hide sustained options', async ({ page }) => {
+  const card = (await openRules(page, 'pt-BR', [
+    { id: 'voice', enabled: true, when: 'cpu-above', forSec: 30, holdSec: 10, then: 'notify', text: 'Discord' },
+  ])).first();
+  const trigger = card.locator('select').first();
+  await trigger.selectOption('discord-joined');
+  await expect(sentence(card)).toContainText('alguém entra');
+  await expect(card.locator('.rnot, option[value="night"]')).toHaveCount(0);
+  await trigger.selectOption('discord-left');
+  await card.getByPlaceholder(/nome ou ID/).fill('Ana');
+  await expect(sentence(card)).toContainText('alguém sai');
+  await expect(sentence(card)).toContainText('Ana');
+});
+
+test('Discord page rules expose Hold and While active and keep the existing trigger order', async ({ page }) => {
+  const card = (await openRules(page, 'en', [
+    { id: 'voice', enabled: true, when: 'always', then: 'goto', page: 'home', whileActive: true },
+  ])).first();
+  const trigger = card.locator('select').first();
+  const options = trigger.locator('option');
+  await expect(options.first()).toHaveAttribute('value', 'session-waiting');
+  await expect(options.last()).toHaveAttribute('value', 'discord-left');
+  await trigger.selectOption('discord-joined');
+  await expect(sentence(card)).toContainText('30 s');
+  const hold = card.locator('details.ropts input[type="number"][max="3600"]');
+  await card.locator('details.ropts summary').click();
+  await expect(hold).toHaveValue('30');
+  await hold.fill('8');
+  await expect(sentence(card)).toContainText('8 s');
+  const undo = card.locator('label.check input[type="checkbox"]').filter({ visible: true }).last();
+  await expect(undo).toBeChecked();
+  await undo.uncheck();
+  await trigger.selectOption('discord-left');
+  await expect(hold).toHaveValue('8');
+  await expect(undo).not.toBeChecked();
+});
+
+test('temporary Discord pushes cannot be tested as permanent writes', async ({ page }) => {
+  const card = (await openRules(page, 'en', [
+    { id: 'voice', enabled: true, when: 'discord-left', then: 'push', key: 'voice', whileActive: true },
+  ])).first();
+  const run = card.getByRole('button', { name: 'Test', exact: true });
+  await expect(run).toHaveCount(0);
+  await card.locator('label.check input[type="checkbox"]').filter({ visible: true }).last().uncheck();
+  await expect(run).toBeVisible();
+});

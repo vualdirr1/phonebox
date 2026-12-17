@@ -154,6 +154,12 @@ public sealed class AgentConfig
     /// <summary>MiniMax Token Plan quotas: the subscription key is write-only and stays on this computer (MINIMAX_API_KEY is used without one).</summary>
     [JsonPropertyName("minimax")]
     public MiniMaxConfig MiniMax { get; set; } = new();
+    /// <summary>OpenCode Go quotas: the API key of the plan is write-only and stays on this computer (OPENCODE_GO_API_KEY is used without one).</summary>
+    [JsonPropertyName("opencodeGo")]
+    public OpenCodeGoConfig OpenCodeGo { get; set; } = new();
+    /// <summary>Kimi for Coding quotas: the Kimi Code API key is write-only and stays on this computer (KIMI_CODE_API_KEY is used without one).</summary>
+    [JsonPropertyName("kimi")]
+    public KimiConfig Kimi { get; set; } = new();
     /// <summary>
     /// The other accounts of the plans that are read with an API key (Z.ai, Ollama Cloud, the MiniMax Token Plan):
     /// each one gets a card of its own, next to the provider's own card. The keys are write-only and stay on this
@@ -240,13 +246,15 @@ public sealed class AgentConfig
     public object ToPublic(string? deviceId = null, Func<Shortcut, (long? Rev, bool Upload)>? shortcutIcon = null,
         long? wallpaperRev = null, bool standbyForPhone = false, bool? bridgeExists = null,
         Func<string, long?>? pagePicture = null, Func<string, long?>? soundRev = null,
-        FontInfo? customFont = null, IReadOnlyList<PluginAnnouncement>? plugins = null) => new
+        FontInfo? customFont = null, IReadOnlyList<PluginAnnouncement>? plugins = null,
+        Func<string, (int MinW, int MinH)>? minSize = null) => new
     {
         // the plugins (#40) this phone may fetch with GET /api/plugin, and the plugin API versions this agent speaks
         plugins = (plugins ?? []).Select(p => new { p.Id, p.Rev, p.Api, p.Widgets }),
         pluginApi = new[] { PluginIds.Api },
         weather = Weather,
-        codexBar = CodexBar,
+        // never the extra Codex homes: their folders stay on this computer (the quota cards carry the labels)
+        codexBar = CodexBar.ForPhone(),
         night = Night,
         display = Display.ForPhone(standbyForPhone && DeviceSerial is { Length: > 0 } serial && UsesUsbDevice(serial), PhoneFor(deviceId)),
         // this device's own home page (Settings › Phones), when it has one among the pages it shows
@@ -271,6 +279,8 @@ public sealed class AgentConfig
             widgets = (p.Widgets ?? []).Select(w => new
             {
                 w.Id, w.Type, w.X, w.Y, w.W, w.H, w.Appearance, w.Upright, w.LandscapeHidden,
+                // the smallest size the agent accepts for this widget: the panel's resize stops there (PlaceEdit checks it again)
+                minW = (minSize?.Invoke(w.Type) ?? Catalog.MinSize(w.Type)).MinW, minH = (minSize?.Invoke(w.Type) ?? Catalog.MinSize(w.Type)).MinH,
                 // command widgets: only what the panel shows; the scripts (command, commandUnix, …) stay on this computer
                 options = StackWidgets.PublicOptions(w),
             }),
@@ -281,7 +291,7 @@ public sealed class AgentConfig
         shortcuts = Shortcuts.Select(s =>
         {
             var pic = shortcutIcon?.Invoke(s);
-            return new { s.Id, s.Label, s.Icon, s.Color, iconSize = s.IconSize, iconStyle = s.IconStyle, toggle = s.Toggle || s.Cmd is "builtin:mute" or PhoneDevices.MicCmd, hold = s.LongPress is not null,
+            return new { s.Id, s.Label, s.Icon, s.Color, iconSize = s.IconSize, iconStyle = s.IconStyle, toggle = s.Toggle || s.Cmd is "builtin:mute" or "builtin:screens" or PhoneDevices.MicCmd, hold = s.LongPress is not null,
                 // the sub page the key opens, only while this phone has it: otherwise the key is an ordinary one
                 subPage = s.SubPage is not null && PagesFor(deviceId).Any(p => p.Id == s.SubPage && p.Enabled) ? s.SubPage : null, s.SubPageHold,
                 cycle = s.Cmd == "builtin:cycle" && s.Cycle is { Count: > 0 }, iconRev = pic?.Rev, iconUpload = pic?.Upload == true };
@@ -359,6 +369,18 @@ public sealed class AgentConfig
     /// MiniMax is not in the default provider list, so this stays false until someone picks it.
     /// </summary>
     public bool ShowMiniMaxQuota() => ShowProviderQuota("minimax");
+
+    /// <summary>
+    /// True when an enabled page (including enabled Smart Stack children) shows OpenCode Go quotas: a Quotas or CodexBar
+    /// widget, or a Clock with its status line, whose providers include OpenCode Go, or a Quota ring set to it.
+    /// OpenCode Go is not in the default provider list, so this stays false until someone picks it.
+    /// </summary>
+    public bool ShowOpenCodeGoQuota() => ShowProviderQuota("opencodego");
+    /// True when an enabled page (including enabled Smart Stack children) shows Kimi for Coding quotas: a Quotas or
+    /// CodexBar widget, or a Clock with its status line, whose providers include Kimi, or a Quota ring set to Kimi.
+    /// Kimi is not in the default provider list, so this stays false until someone picks it.
+    /// </summary>
+    public bool ShowKimiQuota() => ShowProviderQuota("kimi");
 
     /// <summary>
     /// True when an enabled page (including enabled Smart Stack children) shows Command Code quotas: a Quotas or CodexBar
@@ -622,8 +644,20 @@ public sealed class DisplayConfig
     /// page holds more widgets. Off by default: turning it on changes how an arranged tablet looks.
     /// </summary>
     public bool TabletRows { get; set; }
-    /// <summary>default, amoled, midnight, warm, graphite, white, instrument, terminal, neumorphism, depth or system (white in a light system theme, default in a dark one).</summary>
+    /// <summary>
+    /// A long press on a card of the landscape panel starts an edit mode where the phone resizes a card and the
+    /// agent saves the new size (<see cref="PlaceEdit"/>). Off by default, so a stray touch on a wall panel changes
+    /// nothing; the agent refuses the write itself while it is off.
+    /// </summary>
+    [JsonConverter(typeof(OptInBoolJsonConverter))]
+    public bool PhoneCardEdit { get; set; }
+    /// <summary>default, amoled, midnight, warm, graphite, white, instrument, terminal, neumorphism, depth, umber, slate, paper or system (white in a light system theme, default in a dark one).</summary>
     public string Theme { get; set; } = "default";
+    /// <summary>The panel's typeface (Settings › Display › Font): "system" (the default), "rounded", "serif" or "mono", each a
+    /// stack of fonts the phone already has. An uploaded font (Custom font) still wins for a widget that chooses it.</summary>
+    // a hand-edited number or object reads as "system" instead of stopping the whole file from loading
+    [JsonConverter(typeof(LenientStringJsonConverter))]
+    public string FontStyle { get; set; } = "system";
     /// <summary>Reduce motion and fast widget refreshes on e-ink displays.</summary>
     [JsonConverter(typeof(OptInBoolJsonConverter))]
     public bool EInk { get; set; }
@@ -632,8 +666,11 @@ public sealed class DisplayConfig
     public int WidgetFill { get; set; } = 100;
     /// <summary>Accent colour (background glow, page dots), e.g. "#2dd4bf".</summary>
     public string Accent { get; set; } = "#2dd4bf";
-    /// <summary>Tint the background with the album art's colour while music plays.</summary>
-    public bool ArtTint { get; set; } = true;
+    /// <summary>How the album art colours the background while music plays (#1802): "off"; "subtle", the faint glow of its
+    /// average colour that was the whole setting before the levels; "vivid" or "immersive", its main colours, kept dark
+    /// (or light) enough for the panel's text. A page can choose its own (<see cref="AppearanceConfig.ArtTint"/>).</summary>
+    [JsonConverter(typeof(ArtTintJsonConverter))]
+    public string ArtTint { get; set; } = "subtle";
     /// <summary>Screen brightness follows the room (the phone's light sensor).</summary>
     public bool AutoBrightness { get; set; }
     /// <summary>Show the night screen whenever the room is dark, not only at night.</summary>
@@ -664,6 +701,12 @@ public sealed class DisplayConfig
     // a hand-edited number or object reads as "slide" instead of stopping the whole file from loading
     [JsonConverter(typeof(LenientStringJsonConverter))]
     public string PageAnimation { get; set; } = "slide";
+    /// <summary>How far a finger slides sideways before the page starts to turn (#1875): "normal" (the browser's own pan,
+    /// a few pixels; the default), "short" (about 3 mm) or "long" (a sixth of the page), which keep a tap whose finger
+    /// slips a tap, or "off" (only the dots, the page bar and the volume keys turn the page). Anything else reads as
+    /// "normal".</summary>
+    [JsonConverter(typeof(LenientStringJsonConverter))]
+    public string PageSwipe { get; set; } = "normal";
     /// <summary>Pages in a ring: past the last page the first one comes in under the finger like any other page turn, and
     /// the other way round (#1666). Off by default; with reduced motion, e-ink or fewer than three pages the ends keep
     /// today's jump. A malformed value (null, a string) reads as off.</summary>
@@ -832,7 +875,7 @@ public sealed class ClaudeRemoteMachine
 
 public sealed class ClaudeCredentialDir
 {
-    /// <summary>Longest label kept: it is part of the card id (claude@label) that widgets are set to.</summary>
+    /// <summary>Longest label kept: it is part of the card id (claude@label, codex@label) that widgets are set to.</summary>
     public const int MaxLabel = 20;
     public string Label { get; set; } = "";
     public string Dir { get; set; } = "";
@@ -1041,10 +1084,11 @@ public sealed class WorkBuddyConfig
     // config (and so the previous value of this switch) in force
     [JsonConverter(typeof(OptInBoolJsonConverter))]
     public bool ShowProgress { get; set; }
-    /// <summary>Show what WorkBuddy's model calls cost on the phone: today's and this month's
-    /// tokens and credit, plus the busiest models. Read from
-    /// ~/.workbuddy/model-usage-transcripts.json (aggregates only; the per-request
-    /// archive is never touched). Off by default — spending is yours alone, like
+    /// <summary>Show what one WorkBuddy task's model calls cost on the phone: today's and this
+    /// month's tokens and credit, plus the models that answered in that task. Read from the
+    /// selected task's own transcript — the <c>.jsonl</c> file whose name is the session id,
+    /// under <c>~/.workbuddy/projects/&lt;project&gt;/&lt;sessionId&gt;.jsonl</c> (see
+    /// <see cref="WorkBuddyTaskUsage"/>). Off by default — spending is yours alone, like
     /// the sessions and the progress above. It needs <see cref="Sessions"/> too: the totals are
     /// drawn in a WorkBuddy row's details panel, and without rows the file is not read.</summary>
     // a hand-edited "showUsage": 0 must read as off rather than fail the whole file, which would leave the
@@ -1318,6 +1362,8 @@ public class RuleCondition
                 foreach (var leaf in c.Leaves()) yield return leaf;
     }
 
+    public bool HasDiscordEvent() => Leaves().Any(c => c.When is "discord-joined" or "discord-left");
+
     /// <summary>Whether any trigger of this condition is <paramref name="trigger"/>, nested ones included.</summary>
     public bool Uses(string trigger) => Leaves().Any(l => l.When == trigger);
 
@@ -1386,7 +1432,7 @@ public sealed class RuleConfig : RuleCondition
     public string? LoadProblem { get; set; }
 
     public static readonly string[] Triggers = ["session-waiting", "session-busy", "media-playing", "process-running", "app-in-front", "mic-in-use", "camera-in-use", "obs-live", "calendar-event", "calendar-soon",
-        "cpu-above", "cpu-temp-above", "phone-battery-temp-above", "phone-battery-below", "phone-battery-above", "idle", "time", "push", "quota-above", "quota-below", "quota-error", "quota-stale", "review-requested", "ci-failed", "battery-low", "ping-high", "website-down", "trello-due", "mail-unread", "always"];
+        "cpu-above", "cpu-temp-above", "phone-battery-temp-above", "phone-battery-below", "phone-battery-above", "idle", "time", "push", "quota-above", "quota-below", "quota-error", "quota-stale", "review-requested", "ci-failed", "battery-low", "ping-high", "website-down", "trello-due", "mail-unread", "always", "discord-joined", "discord-left"];
     public static readonly string[] Actions = ["goto", "notify", "push", "shortcut", "night"];
 }
 
@@ -1568,6 +1614,59 @@ public sealed class MiniMaxConfig
     {
         if (proposed?.MiniMax is not { ApiKey: null } minimax || stored.ApiKey is null) return false;
         minimax.ApiKey = stored.ApiKey;
+        return true;
+    }
+}
+
+/// <summary>
+/// An OpenCode Go API key for the OpenCode Go quota card. The key is write-only: Settings may write it, but never read
+/// it back. Empty: the agent uses the OPENCODE_GO_API_KEY environment variable instead.
+/// </summary>
+public sealed class OpenCodeGoConfig
+{
+    /// <summary>The API key of the OpenCode Go plan.</summary>
+    public string? ApiKey { get; set; }
+
+    /// <summary>The settings page's copy: "apiKeySet" instead of the key, as for the other keys.</summary>
+    internal static void Redact(System.Text.Json.Nodes.JsonObject config)
+    {
+        if (config["opencodeGo"] is not System.Text.Json.Nodes.JsonObject opencodeGo) return;
+        var set = opencodeGo["apiKey"] is System.Text.Json.Nodes.JsonValue v && v.TryGetValue<string>(out var k) && k.Length > 0;
+        opencodeGo.Remove("apiKey");
+        opencodeGo["apiKeySet"] = set;
+    }
+
+    /// <summary>A save without a key (the page never had it) keeps the stored one; "" clears it.</summary>
+    internal static bool KeepApiKey(AgentConfig? proposed, OpenCodeGoConfig stored)
+    {
+        if (proposed?.OpenCodeGo is not { ApiKey: null } opencodeGo || stored.ApiKey is null) return false;
+        opencodeGo.ApiKey = stored.ApiKey;
+        return true;
+    }
+}
+
+/// <summary>
+/// Kimi for Coding: the Kimi Code API key is write-only and stays on this computer (KIMI_CODE_API_KEY is used without
+/// one). The quota is read from api.kimi.com, the documented host of the Kimi Code usage endpoint.
+/// </summary>
+public sealed class KimiConfig
+{
+    public string? ApiKey { get; set; }
+
+    /// <summary>The settings page's copy: "apiKeySet" instead of the key, as for the other keys.</summary>
+    internal static void Redact(System.Text.Json.Nodes.JsonObject config)
+    {
+        if (config["kimi"] is not System.Text.Json.Nodes.JsonObject kimi) return;
+        var set = kimi["apiKey"] is System.Text.Json.Nodes.JsonValue v && v.TryGetValue<string>(out var k) && k.Length > 0;
+        kimi.Remove("apiKey");
+        kimi["apiKeySet"] = set;
+    }
+
+    /// <summary>A save without a key (the page never had it) keeps the stored one; "" clears it.</summary>
+    internal static bool KeepApiKey(AgentConfig? proposed, KimiConfig stored)
+    {
+        if (proposed?.Kimi is not { ApiKey: null } kimi || stored.ApiKey is null) return false;
+        kimi.ApiKey = stored.ApiKey;
         return true;
     }
 }
@@ -1796,6 +1895,8 @@ public sealed partial class ConfigStore(string path)
         kept |= OllamaConfig.KeepApiKey(proposed, current.Ollama);
         kept |= ZaiConfig.KeepApiKey(proposed, current.Zai);
         kept |= MiniMaxConfig.KeepApiKey(proposed, current.MiniMax);
+        kept |= OpenCodeGoConfig.KeepApiKey(proposed, current.OpenCodeGo);
+        kept |= KimiConfig.KeepApiKey(proposed, current.Kimi);
         kept |= QuotaAccountsConfig.KeepApiKeys(proposed, current);
         kept |= KlipperConfig.KeepApiKeys(proposed, current.Klipper);
         kept |= BambuConfig.KeepAccessCodes(proposed, current.Bambu);
@@ -2122,9 +2223,17 @@ public sealed partial class ConfigStore(string path)
         c.Plugins ??= new(StringComparer.Ordinal);
         // The same ids as the checkboxes in settings.html (cb_claude, cb_codex, cb_antigravity, cb_grok, cb_ollama, cb_vibe,
         // cb_opencode, cb_zai, cb_minimax, cb_commandcode, cb_cline, cb_kiro). OpenCode's quota comes from CodexBar (codexbar usage --provider opencode) (#1295).
-        c.CodexBar.Providers = (c.CodexBar.Providers ?? []).Where(p => p is "claude" or "codex" or "antigravity" or "grok" or "ollama" or "vibe" or "opencode" or "zai" or "minimax" or "commandcode" or "cline" or "kiro").Distinct().ToArray();
+        c.CodexBar.Providers = (c.CodexBar.Providers ?? []).Where(p => p is "claude" or "codex" or "antigravity" or "grok" or "ollama" or "vibe" or "opencode" or "opencodego" or "zai" or "minimax" or "kimi" or "commandcode" or "cline" or "kiro").Distinct().ToArray();
         c.CodexBar.PageSize = Math.Clamp(c.CodexBar.PageSize, 0, 6);
         c.CodexBar.RotateInterval = Math.Clamp(c.CodexBar.RotateInterval, 2, 300);
+        // the same rules as claude.extraCredentialDirs, and never ~/.codex itself: it is read already
+        var defaultCodex = ClaudeCredentialDir.KeyOf(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".codex"));
+        c.CodexBar.ExtraCodexHomes = (c.CodexBar.ExtraCodexHomes ?? [])
+            .OfType<ClaudeCredentialDir>()
+            .Select(d => new ClaudeCredentialDir { Label = d.Label?.Trim() ?? "", Dir = d.Dir?.Trim() ?? "" })
+            .Select(d => (d, key: d.Label.Length is > 0 and <= ClaudeCredentialDir.MaxLabel && System.IO.Path.IsPathFullyQualified(d.FullPath()) ? d.TryKey() : null))
+            .Where(x => x.key is not null && x.key != defaultCodex)
+            .DistinctBy(x => x.key).Select(x => x.d).DistinctBy(d => d.Label, StringComparer.OrdinalIgnoreCase).Take(10).ToArray();
         c.Night ??= new();
         c.Controls ??= new();
         c.Controls.Actions ??= [];
@@ -2150,15 +2259,19 @@ public sealed partial class ConfigStore(string path)
         c.WorkBuddy.TimeoutSec = Math.Clamp(c.WorkBuddy.TimeoutSec, 10, 3600);
         c.Display ??= new();
         c.Display.Appearance?.Normalize();
+        if (c.Display.Appearance is { } globalAppearance) globalAppearance.ArtTint = null; // the global level is display.artTint
         c.Display.CustomFontWeights = c.Display.CustomFontWeights?.Normalized();
         c.Display.WidgetFill = Math.Clamp(c.Display.WidgetFill, 0, 100);
-        c.Display.Theme = c.Display.Theme is "amoled" or "midnight" or "warm" or "graphite" or "white" or "instrument" or "terminal" or "neumorphism" or "depth" or "system" ? c.Display.Theme : "default";
+        c.Display.Theme = c.Display.Theme is "amoled" or "midnight" or "warm" or "graphite" or "white" or "instrument" or "terminal" or "neumorphism" or "depth" or "umber" or "slate" or "paper" or "system" ? c.Display.Theme : "default";
+        c.Display.FontStyle = c.Display.FontStyle is "rounded" or "serif" or "mono" ? c.Display.FontStyle : "system";
         c.Display.Hour12 = Hour12JsonConverter.Normalize(c.Display.Hour12);
+        c.Display.ArtTint = ArtTintJsonConverter.Normalize(c.Display.ArtTint);
         c.Display.WeekStart = c.Display.WeekStart is "auto" or "sunday" ? c.Display.WeekStart : "monday";
         c.Display.NetworkSpeedUnit = c.Display.NetworkSpeedUnit is "bits" ? "bits" : "bytes";
         c.Display.PageBar = c.Display.PageBar is "dots" or "auto" or "bar" or "hidden" ? c.Display.PageBar : "dots";
         c.Display.PageBarSide = c.Display.PageBarSide is "bottom" or "left" or "right" ? c.Display.PageBarSide : "bottom";
         c.Display.PageAnimation = c.Display.PageAnimation is "fade" or "zoom" ? c.Display.PageAnimation : "slide";
+        c.Display.PageSwipe = c.Display.PageSwipe is "off" or "short" or "long" ? c.Display.PageSwipe : "normal";
         c.Display.ControlsSide = c.Display.ControlsSide is "left" or "right" ? c.Display.ControlsSide : "none";
         c.Display.IdleReturnSec = Math.Clamp(c.Display.IdleReturnSec, 0, 3600);
         c.Display.IdleDimMin = Math.Clamp(c.Display.IdleDimMin, 0, 1440);
@@ -2366,6 +2479,8 @@ public sealed partial class ConfigStore(string path)
             // a cycle key runs the next key, not a command of its own: an on / off setting would bypass the cycle
             if (s.Cmd == "builtin:cycle") { s.Toggle = false; s.StateKey = null; s.OffCmd = null; s.OffArgs = null; }
         }
+        // the screens key reads its state from the computer: a state key or an off action left from another command would win
+        foreach (var s in c.Shortcuts.Where(s => s.Cmd == "builtin:screens")) { s.StateKey = null; s.OffCmd = null; s.OffArgs = null; }
         // a value goes only to a key that starts a program or opens an address, and never to an on / off key
         foreach (var s in c.Shortcuts) s.Value = ShortcutValues.Normalize(s);
         c.Phones = (c.Phones ?? []).Where(p => p is not null && !string.IsNullOrWhiteSpace(p.Id)).GroupBy(p => p.Id).Select(g => g.First()).Take(20).ToList();
@@ -2415,6 +2530,12 @@ public sealed partial class ConfigStore(string path)
         c.Zai.ApiKey = string.IsNullOrWhiteSpace(c.Zai.ApiKey) ? null : c.Zai.ApiKey.Trim();
         c.MiniMax ??= new();
         c.MiniMax.ApiKey = string.IsNullOrWhiteSpace(c.MiniMax.ApiKey) ? null : c.MiniMax.ApiKey.Trim();
+        c.OpenCodeGo ??= new();
+        // a key of only spaces is no key: a stored one was put back before Normalize, and "" removes it
+        c.OpenCodeGo.ApiKey = string.IsNullOrWhiteSpace(c.OpenCodeGo.ApiKey) ? null : c.OpenCodeGo.ApiKey.Trim();
+        c.Kimi ??= new();
+        // a key of only spaces is no key: a stored one was put back before Normalize, and "" removes it
+        c.Kimi.ApiKey = string.IsNullOrWhiteSpace(c.Kimi.ApiKey) ? null : c.Kimi.ApiKey.Trim();
         if (string.IsNullOrWhiteSpace(c.Obs.Url)) c.Obs.Url = ObsConfig.DefaultUrl;
         c.HomeAssistant ??= new();
         c.HomeAssistant.Url = string.IsNullOrWhiteSpace(c.HomeAssistant.Url) ? null : c.HomeAssistant.Url.Trim().TrimEnd('/');
@@ -2611,7 +2732,13 @@ public sealed partial class ConfigStore(string path)
             if (c.When == "push" && ReleaseValue(c.Op, c.Arg, c.ReleaseArg, out _) is { } release) return $"Rule '{name}': {release}";
             return null;
         }
-        return Walk(r, 0);
+        if (Walk(r, 0) is { } error) return error;
+        if (!r.HasDiscordEvent()) return null;
+        if (r.ForSec > 0 || r.Then == "night")
+            return $"Rule '{name}': Discord events cannot use forSec or night";
+        static bool Negated(RuleCondition c) =>
+            (c.Not && c.HasDiscordEvent()) || (c.IsGroup && c.Conditions?.Any(x => x is not null && Negated(x)) == true);
+        return Negated(r) ? $"Rule '{name}': Discord events cannot be negated" : null;
     }
 
     /// <summary>Expands templates, migrates the old fixed pages, keeps widgets on the grid and makes ids unique.</summary>
@@ -3274,6 +3401,13 @@ public sealed class CodexBarConfig
     public int RotateInterval { get; set; } = 8;
     /// <summary>Opt-in: poll live Codex quotas through the local Codex CLI app-server (off by default).</summary>
     public bool CodexLiveQuota { get; set; }
+    /// <summary>Other Codex homes (CODEX_HOME), each with a quota card of its own next to ~/.codex and its sessions marked
+    /// with its label. Paths stay on this computer; the phone only sees the labels.</summary>
+    public ClaudeCredentialDir[] ExtraCodexHomes { get; set; } = [];
+
+    /// <summary>Every field but the folders of <see cref="ExtraCodexHomes"/>: a new field goes here too, unless it must stay on
+    /// this computer (a test checks that nothing else is left out).</summary>
+    public object ForPhone() => new { Providers, Rotate, PageSize, RotateInterval, CodexLiveQuota };
 }
 
 /// <summary>
@@ -3314,6 +3448,35 @@ internal sealed class WeatherModelJsonConverter : JsonConverter<string>
     }
 
     public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options) => writer.WriteStringValue(Normalize(value));
+}
+
+/// <summary>Reads/writes display.artTint as boolean false/true, the switch it was before the levels (#1802), or "vivid" /
+/// "immersive": a config saved before reads the same (true is "subtle", false is "off") and is written back the same, and
+/// an older phone app (it tests artTint !== false) shows the two new levels as the subtle tint.</summary>
+internal sealed class ArtTintJsonConverter : JsonConverter<string>
+{
+    public static string Normalize(string? value) => value?.Trim().ToLowerInvariant() switch
+    {
+        "false" or "off" => "off",
+        "vivid" => "vivid",
+        "immersive" => "immersive",
+        _ => "subtle",
+    };
+
+    public override string Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.True) return "subtle";
+        if (reader.TokenType == JsonTokenType.False) return "off";
+        if (reader.TokenType == JsonTokenType.String) return Normalize(reader.GetString());
+        reader.Skip();
+        return "subtle";
+    }
+
+    public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options)
+    {
+        if (value is "vivid" or "immersive") writer.WriteStringValue(value);
+        else writer.WriteBooleanValue(value != "off");
+    }
 }
 
 /// <summary>Reads/writes display.hour12 as boolean false/true or "auto" (follow the phone) so boolean configs stay wire-compatible.</summary>

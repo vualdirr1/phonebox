@@ -143,6 +143,8 @@ if (OperatingSystem.IsMacOS())
     builder.Services.AddSingleton(sp => new NotificationBridge(sp.GetRequiredService<IMacNotifier>(), sp.GetRequiredService<ConfigStore>(),
         sp.GetService<ClipboardBridge>(), () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), sp.GetRequiredService<ILogger<NotificationBridge>>()));
     builder.Services.AddHostedService(sp => sp.GetRequiredService<NotificationBridge>());
+    // this Mac's own calendars (Calendar app), read by a small helper app the agent builds on first use
+    builder.Services.AddSingleton<IMacCalendars>(_ => MacCalendars.Create(Path.Combine(configDir, "calendar-reader")));
 }
 #endif
 #if !WINDOWS
@@ -325,7 +327,13 @@ app.MapGet("/api/controls/spotify/callback", async (string? state, string? code,
     try { return state is not null && code is not null && await spotify.Complete(state, code, ct)
         ? Results.Text("Spotify connected. Return to PhoneBox settings; this tab can be closed.", "text/plain")
         : Results.BadRequest("Spotify sign-in expired or was refused. Start again from desktop settings."); }
-    catch { return Results.BadRequest("Spotify sign-in failed. Start again from desktop settings."); }
+    catch (Exception ex) when (!ct.IsCancellationRequested)
+    {
+        // say why (#1887): Spotify's own error, or the network failure; never the code or a token
+        var reason = ex is IOException or HttpRequestException or TaskCanceledException or JsonException ? ex.Message : ex.GetType().Name;
+        app.Logger.LogWarning("Spotify sign-in failed: {Reason}", reason);
+        return Results.BadRequest($"Spotify sign-in failed: {reason}. Start again from desktop settings.");
+    }
 });
 app.MapGet("/api/controls/obs", async (ObsMonitor obs, CancellationToken ct) => Results.Json(await obs.DeckSnapshot(ct)));
 app.MapPost("/api/controls/obs/{action}", async (string action, string? id, int? value, bool? enabled, ObsMonitor obs, CancellationToken ct) =>
@@ -575,6 +583,8 @@ app.MapGet("/api/settings", (HttpRequest req, ConfigStore cfg, HttpResponse res)
     OllamaConfig.Redact(settings); // and the Ollama API key: "apiKeySet" instead
     ZaiConfig.Redact(settings); // and the Z.ai API key: "apiKeySet" instead
     MiniMaxConfig.Redact(settings); // and the MiniMax subscription key: "apiKeySet" instead
+    OpenCodeGoConfig.Redact(settings); // and the OpenCode Go API key: "apiKeySet" instead
+    KimiConfig.Redact(settings); // and the Kimi for Coding API key: "apiKeySet" instead
     QuotaAccountsConfig.Redact(settings); // and the keys of the other accounts: "apiKeySet" instead
     KlipperConfig.Redact(settings); // and each Klipper printer's API key: "apiKeySet" instead
     BambuConfig.Redact(settings); // and each Bambu printer's access code: "accessCodeSet" instead
@@ -730,6 +740,25 @@ app.MapPost("/api/widget/{pageId}/{widgetId}/checklist", (string pageId, string 
     return r.Status switch
     {
         200 => Results.Ok(new { version = r.Version, items = r.Items }),
+        404 => Results.NotFound(new { error = r.Error }),
+        409 => Results.Json(new { error = r.Error }, statusCode: StatusCodes.Status409Conflict),
+        _ => Results.BadRequest(new { error = r.Error }),
+    };
+});
+
+// A card resized on the phone (PlaceEdit, #1831): only that widget's w and h (its x and y must stay), checked against the
+// grid, the widget's minimum size and the other cards; refused while Settings › Display has the switch off. Query string
+// only, like the writes above. Over Wi-Fi it needs the paired key like every path under /api/widget, and a browser panel
+// never gets it (BrowserPanel.AllowedForBrowser).
+app.MapPost("/api/widget/{pageId}/{widgetId}/place", (string pageId, string widgetId, string? x, string? y, string? w, string? h, string? bx, string? by, string? bw, string? bh, string? version, ConfigStore cfg, PluginStore plugins) =>
+{
+    long? expected = long.TryParse(version, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : null;
+    PlaceEdit.Result r;
+    lock (IconCommit) r = PlaceEdit.Apply(cfg, pageId, widgetId, x, y, w, h, expected, PlaceEdit.ParseBase(bx, by, bw, bh), plugins.MinSize);
+    return r.Status switch
+    {
+        200 => Results.Ok(new { version = r.Version, place = r.Place }),
+        403 => Results.Json(new { error = r.Error }, statusCode: StatusCodes.Status403Forbidden),
         404 => Results.NotFound(new { error = r.Error }),
         409 => Results.Json(new { error = r.Error }, statusCode: StatusCodes.Status409Conflict),
         _ => Results.BadRequest(new { error = r.Error }),
@@ -916,6 +945,10 @@ object State(IServiceProvider sp, long? ev, bool includeAndroid = true, string? 
 
 // Upcoming calendar events (Agenda widget); the feed URLs stay here.
 app.MapGet("/api/calendar", (CalendarMonitor cal) => Results.Json(cal.Snapshot()));
+// The calendars of this Mac, for Settings › Calendars: the click that lists them may let macOS ask for access. Local only (not on
+// the Wi-Fi allow-list): the phone never sees calendar names it was not given.
+app.MapPost("/api/calendars/mac", async (IServiceProvider services, CancellationToken ct) =>
+    Results.Json(services.GetService<IMacCalendars>() is { } mac ? await mac.ListAsync(ask: true, ct) : MacCalendarSource.NotHere));
 
 // Headlines for the Feeds widget; the feed and article addresses stay here, the phone opens an article by its id.
 app.MapGet("/api/feeds", (FeedMonitor feeds) =>
@@ -1583,6 +1616,39 @@ app.MapGet("/api/claude/hook", (ConfigStore cfg) =>
 app.MapPost("/api/claude/hook", (ConfigStore cfg) => ClaudeHook.ConfigureAll(true, Port, cfg.Get().Claude) is { } err ? Results.BadRequest(new { error = err }) : Results.Ok());
 app.MapDelete("/api/claude/hook", (ConfigStore cfg) => ClaudeHook.ConfigureAll(false, Port, cfg.Get().Claude) is { } err ? Results.BadRequest(new { error = err }) : Results.Ok());
 
+// One WorkBuddy task's own usage, for the task-details panel: which models answered it and what it
+// cost today / this month / all time. Off until Settings › General › WorkBuddy › "Show WorkBuddy
+// sessions" is on; while off the transcript tree is never touched. A missing transcript answers
+// found:false; an unreadable one available:false; a bad id 400 — never a 500.
+app.MapGet("/api/work/usage", (string? id, ConfigStore cfg) =>
+{
+    var sid = id is { } raw && raw.StartsWith("workbuddy:", StringComparison.Ordinal)
+        ? raw["workbuddy:".Length..] : id;
+    if (sid is null || !WorkBuddyIds.Usable(sid))
+        return Results.BadRequest(new { error = "invalid session id" });
+    var settings = cfg.Get().WorkBuddy;
+    // same two switches that gate the frame's whole-home usage: turning "show usage" off must
+    // hide this task's usage too, not just the aggregate card.
+    var result = WorkBuddyTaskUsage.Read(sid, settings.Sessions && settings.ShowUsage);
+    if (!result.Enabled) return Results.Json(new { enabled = false, available = false, found = false, usage = (object?)null });
+    if (!result.Found || result.Usage is null)
+        return Results.Json(new { enabled = true, available = result.Available, found = false, usage = (object?)null });
+    var u = result.Usage;
+    return Results.Json(new
+    {
+        enabled = true,
+        available = true,
+        found = true,
+        usage = new
+        {
+            today = new { calls = u.Today.Calls, tokens = u.Today.Tokens, credit = u.Today.Credit },
+            month = new { calls = u.Month.Calls, tokens = u.Month.Tokens, credit = u.Month.Credit },
+            allTime = new { calls = u.AllTime.Calls, tokens = u.AllTime.Tokens, credit = u.AllTime.Credit },
+            models = u.Models.Select(m => new { name = m.Name, calls = m.Calls, tokens = m.Tokens, credit = m.Credit }),
+        },
+    });
+});
+
 // Recent WorkBuddy chats for the phone's history fold-out, read read-only from ~/.workbuddy/workbuddy.db.
 // Off until Settings › General › WorkBuddy › "Show WorkBuddy sessions" is on; while off the store is never
 // opened. A missing/old store degrades to available:false and a bad parameter to 400 — never a 500.
@@ -1775,7 +1841,7 @@ app.MapGet("/api/config", (ConfigStore cfg, HttpRequest req, ShortcutIconUploads
         config = settings.ToPublic(device,
             s => icons.Revision(s.Id) is { } up ? (up, true) : (ShortcutIcons.Revision(s), false), wallpaper.Revision(), standby,
             pagePicture: pagePictures.Revision, soundRev: sounds.Revision, customFont: font.Info(),
-            plugins: pluginStore.Announce(settings, device))
+            plugins: pluginStore.Announce(settings, device), minSize: t => pluginStore.MinSize(settings, t))
     });
 });
 

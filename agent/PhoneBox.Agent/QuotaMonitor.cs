@@ -332,7 +332,7 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
     internal IReadOnlyList<QuotaProvider> Snapshot(long now)
     {
         var external = _external;
-        var core = new[] { "claude", "codex", "antigravity", "grok", "ollama", "vibe", "zai", "minimax", "commandcode", "cline", "kiro" }
+        var core = new[] { "claude", "codex", "antigravity", "grok", "ollama", "vibe", "zai", "minimax", "opencodego", "kimi", "commandcode", "cline", "kiro" }
             .Select(id => id switch
             {
                 "codex" => CodexSnapshot(now, external.FirstOrDefault(p => p.Id == id)),
@@ -344,6 +344,9 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
                 // the same rule as Grok: a reading with credits but no window is a good reading
                 "zai" => GrokSelect(_zai, external.FirstOrDefault(p => p.Id == id), now),
                 "minimax" => GrokSelect(IsMiniMaxEnabled() ? _minimax : null, external.FirstOrDefault(p => p.Id == id), now),
+                // the same rule as Ollama and Grok: a reading with a window is a good reading
+                "opencodego" => GrokSelect(_openCodeGo, external.FirstOrDefault(p => p.Id == id), now),
+                "kimi" => GrokSelect(IsKimiEnabled() ? _kimi : null, external.FirstOrDefault(p => p.Id == id), now),
                 "commandcode" => GrokSelect(_commandCode, external.FirstOrDefault(p => p.Id == id), now),
                 // a balance with no windows is a good reading, like Ollama and Grok
                 "cline" => GrokSelect(IsClineEnabled() ? _cline : null, external.FirstOrDefault(p => p.Id == id), now),
@@ -354,10 +357,10 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
             })
             .OfType<QuotaProvider>();
         var extra = external
-            .Where(p => p.Id is not ("claude" or "codex" or "antigravity" or "grok" or "ollama" or "vibe" or "zai" or "minimax" or "commandcode" or "cline" or "kiro"))
+            .Where(p => p.Id is not ("claude" or "codex" or "antigravity" or "grok" or "ollama" or "vibe" or "zai" or "minimax" or "opencodego" or "kimi" or "commandcode" or "cline" or "kiro"))
             .Select(p => CodexBar.Select(null, p, now))
             .OfType<QuotaProvider>();
-        return core.Concat(_extraClaudeView).Concat(_extraAccountView).Concat(extra).Select(p => Rolled(p, now)).ToList();
+        return core.Concat(_extraClaudeView).Concat(ExtraCodexView(now)).Concat(_extraAccountView).Concat(extra).Select(p => Rolled(p, now)).ToList();
     }
 
     /// <summary>A window whose reset time has passed started over: the last reading (kept while the tool is not used) no longer applies.</summary>
@@ -416,18 +419,23 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
         long next = 0;
         var failures = 0;
         var wakes = Wake.Count;
+        var wasEnabled = false;
         while (!ct.IsCancellationRequested)
         {
-            if (!IsCodexLiveEnabled())
+            var enabled = IsCodexLiveEnabled();
+            // /api/refresh, or live quota turned back on, re-reads the extra homes too, back-off or not
+            var woken = Wake.Count != wakes || (enabled && !wasEnabled);
+            wakes = Wake.Count;
+            wasEnabled = enabled;
+            if (!enabled)
             {
                 _codexLive = null;
                 _codexLiveError = null;
                 failures = 0;
                 next = 0;
             }
-            else if (Environment.TickCount64 >= next || Wake.Count != wakes)
+            else if (Environment.TickCount64 >= next || woken)
             {
-                wakes = Wake.Count;
                 var outcome = await RefreshCodexOnceAsync(CodexQuota.Find, CodexQuota.ReadAsync, ct);
                 if (outcome == CodexLiveOutcome.Ok)
                 {
@@ -445,6 +453,7 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
                     next = Environment.TickCount64 + CodexLiveBackoffMs(failures);
                 }
             }
+            await ExtraCodexLiveTickAsync(CodexQuota.Find, (start, c) => CodexQuota.ReadAsync(start, CodexQuota.Timeout, c), Environment.TickCount64, ct, woken);
             await Wake.Delay(TimeSpan.FromSeconds(5), ct);
         }
     }
@@ -570,6 +579,7 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
                 }
             }
             CodexTick();
+            ExtraCodexTick(config?.Get().CodexBar.ExtraCodexHomes ?? []);
 
             if (!IsAntigravityEnabled())
             {
@@ -611,6 +621,12 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
             try { await MiniMaxTickAsync(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ct); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
             catch (Exception ex) { log.LogWarning("minimax quota: {Msg}", ex.Message); }
+            try { await OpenCodeGoTickAsync(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ct); }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
+            catch (Exception ex) { log.LogWarning("opencodego quota: {Msg}", ex.Message); }
+            try { await KimiTickAsync(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ct); }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
+            catch (Exception ex) { log.LogWarning("kimi quota: {Msg}", ex.Message); }
             try { await ExtraAccountsTickAsync(config?.Get().QuotaAccounts ?? [], DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ct); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
             catch (Exception ex) { log.LogWarning("quota: {Msg}", ex.Message); }
@@ -871,6 +887,81 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
         foreach (var gone in _extraClaude.Keys.Where(k => !keep.Contains(k)).ToList()) _extraClaude.Remove(gone);
         _extraClaudeView = view;
     }
+
+    // ------------------------------------------------------------------ Extra Codex profiles
+    // Each extra Codex home gets a reader of its own (its session logs, and its live lookup on a schedule and back-off of
+    // its own), so a missing folder or a failed lookup shows on that profile's card only and never stands in for another.
+    // CodexBar reads only the default account, so it is never used for these.
+
+    private sealed class ExtraCodex(string home, QuotaMonitor monitor)
+    {
+        public readonly string Home = home;
+        public readonly QuotaMonitor Monitor = monitor;
+        public long NextLive;     // Environment.TickCount64 of its next live lookup
+        public int LiveFailures;
+    }
+
+    private volatile IReadOnlyList<(string Label, string Key, ExtraCodex Codex)> _extraCodex = [];
+
+    /// <summary>One pass of the usage loop for the extra Codex homes: each one's own session logs.</summary>
+    internal void ExtraCodexTick(IReadOnlyList<ClaudeCredentialDir> homes)
+    {
+        var old = _extraCodex;
+        var list = new List<(string, string, ExtraCodex)>();
+        foreach (var h in homes)
+        {
+            // one reader and schedule per folder however it is spelled
+            var key = h.Key();
+            var x = old.FirstOrDefault(o => o.Key == key).Codex;
+            if (x is null)
+            {
+                var home = Path.TrimEndingDirectorySeparator(Path.GetFullPath(h.FullPath()));
+                // no log of its own: a file error's message can name the folder
+                x = new(home, new QuotaMonitor(config, Microsoft.Extensions.Logging.Abstractions.NullLogger<QuotaMonitor>.Instance)
+                {
+                    CodexSessionsRoot = Path.Combine(home, "sessions"),
+                });
+            }
+            x.Monitor.CodexTick();
+            list.Add((h.Label, key, x));
+        }
+        _extraCodex = list;
+    }
+
+    /// <summary>One pass of the live loop for the extra Codex homes: `codex app-server` with that home as CODEX_HOME, set
+    /// only for that child process, while the live Codex quota is on.</summary>
+    internal async Task ExtraCodexLiveTickAsync(Func<string?> findTool,
+        Func<System.Diagnostics.ProcessStartInfo, CancellationToken, Task<QuotaProvider>> read, long nowTicks, CancellationToken ct, bool woken = false)
+    {
+        foreach (var (_, _, x) in _extraCodex)
+        {
+            if (!woken && nowTicks < x.NextLive) continue;
+            // a folder that isn't there says so on its card (no earlier live reading stands in): Codex is not started for it
+            var missing = !Directory.Exists(x.Home);
+            if (missing) x.Monitor._codexLive = null;
+            var outcome = missing ? CodexLiveOutcome.Skipped : await x.Monitor.RefreshCodexOnceAsync(findTool, (path, c) =>
+            {
+                var start = CodexQuota.StartInfo(path);
+                start.Environment["CODEX_HOME"] = x.Home;
+                return read(start, c);
+            }, ct);
+            x.LiveFailures = outcome == CodexLiveOutcome.Failed ? x.LiveFailures + 1 : 0;
+            x.NextLive = nowTicks + outcome switch
+            {
+                CodexLiveOutcome.Ok => CodexLiveIntervalMs,
+                CodexLiveOutcome.Skipped => 60_000,
+                _ => CodexLiveBackoffMs(x.LiveFailures),
+            };
+        }
+    }
+
+    private IEnumerable<QuotaProvider> ExtraCodexView(long now) => _extraCodex.Select(x =>
+    {
+        var p = x.Codex.Monitor.CodexSnapshot(now) ?? Fail("codex", "Codex", "No Codex sessions in this folder");
+        // the phone gets the label, never the folder or a file in it, even when a file error names one
+        var error = p.Error is { } e && e.Contains(x.Codex.Home) ? "Codex sessions in this folder can't be read" : p.Error;
+        return p with { Id = "codex@" + x.Label, Name = "Codex · " + x.Label, Error = error };
+    });
 
     private const string RefusedMessage = "Anthropic did not accept the sign-in; it will refresh when Claude Code runs";
 
