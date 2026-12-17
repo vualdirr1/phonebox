@@ -64,26 +64,56 @@ project files.
 - **Related ideas** from the same notes: a dated config backup before each update, going back to the previous version,
   the changelog shown before installing, and waiting a few days after a release.
 
+### 4. Protect sensitive data and harden risky paths
+
+Goal: every file that holds sensitive data is encrypted, tied to this computer and user, and the risky cases found in
+the security overview of 2026-12-17 get a mitigation. Good candidate to propose upstream, piece by piece.
+
+**Encrypt at rest.** Windows DPAPI (`ProtectedData`, CurrentUser scope), Keychain on macOS, Secret Service on Linux,
+and today's owner-only file as the fallback on headless machines. Plain files keep loading and are encrypted on the
+next save. Files to cover, on the computer:
+
+- `config.json`: Wi-Fi and webhook keys, Home Assistant, Spotify, Plex, Immich, Steam, OBS, Discord, MQTT, mail and
+  Slack secrets, remote machine keys. Per field (`"dpapi:<base64>"`) so the file stays readable.
+- `lan-cert.pfx`: the Wi-Fi TLS private key, today without a password.
+- `discord-token.json`, `codex-mcp.key`: tokens and keys of their own.
+- `browsers.json`, `usb-phones.json`, `wifi-adb-phones.json`, `usb-handoff.json`: paired browsers and phones.
+- `computer-time.json` and other usage history: not secret, but personal (apps used, hours).
+- `agent.log`: check that no token, URL with `?token=` or clipboard content is ever written; rotate and cap it.
+
+On the phone: the Wi-Fi keys and pinned fingerprints are in plain `SharedPreferences`. Wrap them with an Android
+Keystore key (API 23+), plain storage kept for Android 5 and 6.
+
+Limits: it protects copies of the files (backups, cloud sync, a config shared for support, a stolen disk, another
+account), not malware running as the same user. A config moved to another computer loses its secrets.
+
+**Other mitigations, by risk:**
+
+1. *Update authenticity (Windows, Linux).* Before installing, check the Authenticode signer of `PhoneBoxAgent.exe`
+   and require the same certificate as the running binary, as macOS already does. On fork builds, auto-update off
+   (see section 3).
+2. *A stolen phone key controls the PC.* Blocking a phone already rotates the shared Wi-Fi key, so every other phone
+   must fetch the new one. One key per phone would revoke only the lost one. Optional confirmation on the computer,
+   or a PIN on the phone, for the dangerous actions: command widgets, Claude Code approvals, launching apps.
+3. *Local port without a password.* Command widgets off until switched on in Settings; a tray notification when a
+   command widget is added or changed; optional local secret for writes to `/api/settings`.
+4. *Wi-Fi port on every interface.* Option to listen only on the chosen network (home Wi-Fi or Tailscale) instead
+   of `0.0.0.0`.
+5. *Old Android WebView (tablet project).* Warn in Settings when the panel's WebView is too old to get security
+   fixes; plain `http` pages in Custom HTML widgets only when switched on.
+
 ## Ideas to evaluate
 
 In order of likely value:
 
-1. **Encrypt secrets at rest, tied to this computer.** Today every token and password (Wi-Fi key, Home Assistant,
-   Spotify, Plex, Immich, Steam, OBS, MQTT, mail, Slack, remote machine keys) sits in plain text in `config.json`, and
-   the TLS keys in `lan-cert.pfx` without a password. Idea: encrypt each secret value with the Windows DPAPI
-   (`ProtectedData`, CurrentUser scope), stored as `"dpapi:<base64>"` so the rest of the file stays readable.
-   Existing plain values are migrated on the next save. Keychain on macOS and the Secret Service on Linux, with the
-   current owner-only file as the fallback (headless machines). Limits: it protects copies of the file (backups,
-   cloud sync, a config shared for support, another account), not malware running as the same user; a config copied
-   to another PC loses its secrets, which must be typed again. Good candidate to propose upstream.
-2. **Full VLC control** through its HTTP interface: playlist, subtitles, audio track, playback speed.
-3. **Panel battery health**, following Battery care: temperature, time spent above 80 %, an alert when it runs hot,
+1. **Full VLC control** through its HTTP interface: playlist, subtitles, audio track, playback speed.
+2. **Panel battery health**, following Battery care: temperature, time spent above 80 %, an alert when it runs hot,
    30-day history.
-4. ***arr suite** (Sonarr, Radarr) with Jellyfin: upcoming episodes and films, downloads in progress.
-5. **Pi-hole / AdGuard Home:** queries blocked today, a "pause blocking for 5 min" button.
-6. **Connection quality:** periodic speed test and latency to the router, with a chart.
-7. **Syncthing / backups:** sync state per folder, date of the last successful backup.
-8. **Windows Update:** pending updates, restart required, a button to postpone.
+3. ***arr suite** (Sonarr, Radarr) with Jellyfin: upcoming episodes and films, downloads in progress.
+4. **Pi-hole / AdGuard Home:** queries blocked today, a "pause blocking for 5 min" button.
+5. **Connection quality:** periodic speed test and latency to the router, with a chart.
+6. **Syncthing / backups:** sync state per folder, date of the last successful backup.
+7. **Windows Update:** pending updates, restart required, a button to postpone.
 
 ## Reminder: upstream roadmap items still missing
 
