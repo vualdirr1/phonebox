@@ -10,7 +10,6 @@ with a source choice**, not one widget per vendor.
 
 - French translations corrected, missing texts added, tray menu texts fixed.
 - Battery care: says when it cannot work or when Android already limits charging, and logs a repeated failure once.
-- Tray: opens the log and `config.json` without Notepad.
 - Now playing: a browser whose id happens to contain "vlc" is no longer taken for VLC.
 
 ## Planned
