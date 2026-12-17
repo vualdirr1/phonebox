@@ -68,14 +68,22 @@ project files.
 
 In order of likely value:
 
-1. **Full VLC control** through its HTTP interface: playlist, subtitles, audio track, playback speed.
-2. **Panel battery health**, following Battery care: temperature, time spent above 80 %, an alert when it runs hot,
+1. **Encrypt secrets at rest, tied to this computer.** Today every token and password (Wi-Fi key, Home Assistant,
+   Spotify, Plex, Immich, Steam, OBS, MQTT, mail, Slack, remote machine keys) sits in plain text in `config.json`, and
+   the TLS keys in `lan-cert.pfx` without a password. Idea: encrypt each secret value with the Windows DPAPI
+   (`ProtectedData`, CurrentUser scope), stored as `"dpapi:<base64>"` so the rest of the file stays readable.
+   Existing plain values are migrated on the next save. Keychain on macOS and the Secret Service on Linux, with the
+   current owner-only file as the fallback (headless machines). Limits: it protects copies of the file (backups,
+   cloud sync, a config shared for support, another account), not malware running as the same user; a config copied
+   to another PC loses its secrets, which must be typed again. Good candidate to propose upstream.
+2. **Full VLC control** through its HTTP interface: playlist, subtitles, audio track, playback speed.
+3. **Panel battery health**, following Battery care: temperature, time spent above 80 %, an alert when it runs hot,
    30-day history.
-3. ***arr suite** (Sonarr, Radarr) with Jellyfin: upcoming episodes and films, downloads in progress.
-4. **Pi-hole / AdGuard Home:** queries blocked today, a "pause blocking for 5 min" button.
-5. **Connection quality:** periodic speed test and latency to the router, with a chart.
-6. **Syncthing / backups:** sync state per folder, date of the last successful backup.
-7. **Windows Update:** pending updates, restart required, a button to postpone.
+4. ***arr suite** (Sonarr, Radarr) with Jellyfin: upcoming episodes and films, downloads in progress.
+5. **Pi-hole / AdGuard Home:** queries blocked today, a "pause blocking for 5 min" button.
+6. **Connection quality:** periodic speed test and latency to the router, with a chart.
+7. **Syncthing / backups:** sync state per folder, date of the last successful backup.
+8. **Windows Update:** pending updates, restart required, a button to postpone.
 
 ## Reminder: upstream roadmap items still missing
 
