@@ -208,7 +208,11 @@ saved one. When the port is taken and the agent can't start to show its settings
 
 - **Manual download**: the [release](https://github.com/ersinkoc/phonebox/releases/latest) has the signed Android
   APK and agents for Windows x64/ARM64, Linux x64/ARM64 and macOS Apple silicon/Intel, with SHA-256 checksums and build
-  provenance. Unzip the agent and run it. It can update itself only from the install folder in the table above. On a Mac,
+  provenance. Unzip the agent and run it. On Linux, take the `.tar.gz` instead: it unpacks with the agent ready to run
+  (`tar -xzf PhoneBoxAgent-<version>-linux-x64.tar.gz`), while the agent from the zip needs `chmod +x PhoneBoxAgent` first.
+  Linux also has a `.deb` and an `.rpm` that your package manager installs and updates (see
+  [Linux packages](GUIDE.md#linux-packages-deb-and-rpm)).
+  It can update itself only from the install folder in the table above. On a Mac,
   the `.dmg` holds `PhoneBox.app`: drag it to Applications (or `~/Applications`) and open it. It has no window; the settings
   are at http://127.0.0.1:8765. If you installed with `setup.sh`, that agent is already running and holds the port, so first quit it
   and run `launchctl unload ~/Library/LaunchAgents/net.oxog.phonebox.agent.plist` (otherwise opening the app only reopens its settings,
@@ -507,6 +511,23 @@ the phone (`adb push PhoneBox-<version>.apk /sdcard/Download/`, with `-s <serial
 than one device is connected), check it against the release's
 `SHA256SUMS-<version>.txt`, and install it
 from the phone's file manager.
+</details>
+
+<details><summary><b>The phone only charges after the computer is switched on, until I plug the cable in again.</b></summary>
+
+Some computers cut the power of their USB ports when they are off. At the next start the port has power again well before
+Windows, macOS or Linux answers on it; after about 5 seconds without an answer the phone takes the port for a wall
+charger, and stays with that ([#1825](https://github.com/ersinkoc/phonebox/issues/1825)). Turn on **Settings › General ›
+Phone connection › Reconnect the phone when the computer starts** (off by default, a phone with USB-C and Android 9 or later).
+
+The agent then keeps a small script on the phone, started over adb each time the phone connects on the cable. When a port
+looked like a computer for a few seconds and then like a charger, the script makes the phone detect it again, as a replug
+would, every 20 seconds or so for about 5 minutes; the screen may light up meanwhile. A wall charger, or a computer you
+switch off, does not set it off. A port that only charges but answers like a computer for its first seconds does (some
+car ports, power banks, monitors and USB-A chargers): it refuses the swap, so nothing else changes, but the phone stops
+charging for a few seconds at each try, up to 15 times. After a restart of the phone the script is gone until the phone
+has connected once. It writes what it does to `/data/local/tmp/phonebox-usb.log` on the phone (times and states only).
+Tried on a Pixel 6 with Android 17.
 </details>
 
 <details><summary><b>The phone keeps dropping off USB.</b></summary>

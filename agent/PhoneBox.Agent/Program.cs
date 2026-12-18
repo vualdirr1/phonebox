@@ -176,6 +176,7 @@ AddMonitor<VibeApprovals>(builder.Services);
 AddMonitor<FeedMonitor>(builder.Services);
 builder.Services.AddSingleton<PhotoFrame>();
 builder.Services.AddSingleton<CameraFeeds>();
+builder.Services.AddSingleton<ScreenVideo>();
 AddMonitor<GitHubMonitor>(builder.Services);
 AddMonitor<PingMonitor>(builder.Services);
 AddMonitor<ClipboardHistory>(builder.Services);
@@ -196,6 +197,7 @@ AddMonitor<GitHubStars>(builder.Services);
 AddMonitor<BambuMonitor>(builder.Services);
 builder.Services.AddSingleton<BambuCamera>();
 AddMonitor<OctoPrintMonitor>(builder.Services);
+AddMonitor<TrueNasMonitor>(builder.Services);
 AddMonitor<WebsiteMonitor>(builder.Services);
 AddMonitor<TrelloMonitor>(builder.Services);
 AddMonitor<GiteaMonitor>(builder.Services);
@@ -271,7 +273,9 @@ ControlDeck.MapLevels(app);
 app.Services.GetRequiredService<ControlDeck>().RestoreEqualizer();
 app.Services.GetRequiredService<ControlDeck>().RecoverSilenceSink();
 app.MapPost("/api/controls/command/{kind}", async (string kind, string? id, string? op, int? value, bool? muted,
-    string? lease, ControlDeck deck, CancellationToken ct) => Results.Json(await deck.Act(kind, id, op, value, muted, lease, ct)));
+    string? lease, string? output, string? widget, HttpRequest req, ControlDeck deck, CancellationToken ct) =>
+    Results.Json(await deck.Act(kind, id, op, value, muted, lease, ct, output, widget,
+        req.Headers["X-PhoneBox-Device"].ToString())));
 app.MapGet("/api/controls/listen", async (HttpRequest req, HttpResponse response, string? widget, ControlDeck deck, CancellationToken ct) =>
     await deck.Listen(req.Headers["X-PhoneBox-Device"].ToString(), widget, response, ct));
 app.MapPost("/api/controls/capture", (ControlDeck deck) => Results.Json(deck.CaptureProfile()));
@@ -415,6 +419,13 @@ app.UseWebSockets();
 app.UseRouting();
 app.Use(gate.InvokeAsync);
 
+// How a phone's request came: the screen's Wi-Fi switch applies to everything a Camera widget does with the screen
+CameraRoute RouteOf(HttpRequest req)
+{
+    var port = req.HttpContext.Connection.LocalPort;
+    return CameraFeeds.RouteOf(port, usb.Port, Port, port == usb.Port ? usb.SerialsOf(req.Headers.Authorization) : []);
+}
+
 app.Map("/api/trackpad", (HttpContext ctx, IHostApplicationLifetime life) =>
 {
     var (port, https, method, path, origin, auth, deviceId) = (
@@ -422,7 +433,7 @@ app.Map("/api/trackpad", (HttpContext ctx, IHostApplicationLifetime life) =>
         ctx.Request.Headers.Origin.ToString(), ctx.Request.Headers.Authorization.ToString(),
         ctx.Request.Headers["X-PhoneBox-Device"].ToString());
     bool StillAuthorized() => port == Port || gate.PhoneAllowed(port, https, method, path, origin, auth, deviceId);
-    return TrackpadHandler.HandleEndpoint(ctx, StillAuthorized, life.ApplicationStopping);
+    return TrackpadHandler.HandleEndpoint(ctx, StillAuthorized, life.ApplicationStopping, RouteOf(ctx.Request));
 });
 
 // ---------------------------------------------------------------- Wi-Fi pairing (local / USB only)
@@ -519,7 +530,8 @@ app.MapGet("/api/lan", (ConfigStore cfg) => Results.Json(new
 }));
 
 app.MapGet("/api/update", (UpdateService upd, ConfigStore cfg, HttpRequest req) =>
-    Results.Json(new { status = upd.Status(!RequestGate.IsIosApp(req.Headers)), auto = cfg.Get().Updates.Auto, installed = UpdateService.CanUpdateAgent }));
+    Results.Json(new { status = upd.Status(!RequestGate.IsIosApp(req.Headers)), auto = cfg.Get().Updates.Auto,
+        installed = UpdateService.CanUpdateAgent, managedBy = PackageMarker.ManagedBy }));
 // Settings › General: install the phone app on a phone that does not have it yet (local only).
 app.MapPost("/api/phone/install", async (UpdateService upd) =>
     await upd.InstallAppAsync() is { } error ? Results.BadRequest(new { error }) : Results.Ok(new { ok = true }));
@@ -589,6 +601,7 @@ app.MapGet("/api/settings", (HttpRequest req, ConfigStore cfg, HttpResponse res)
     KlipperConfig.Redact(settings); // and each Klipper printer's API key: "apiKeySet" instead
     BambuConfig.Redact(settings); // and each Bambu printer's access code: "accessCodeSet" instead
     OctoPrintConfig.Redact(settings); // and each OctoPrint printer's API key: "apiKeySet" instead
+    TrueNasConfig.Redact(settings); // and each TrueNAS server's API key: "apiKeySet" instead
     TrelloConfig.Redact(settings); // and the Trello key and token: "keySet" and "tokenSet" instead
     GiteaConfig.Redact(settings); // and the Gitea access token: "tokenSet" instead
     MailConfig.Redact(settings); // and each mail account's password: "passwordSet" instead
@@ -979,7 +992,7 @@ app.MapGet("/api/photos/{id}/name", (string id, string? widget, HttpRequest req,
 // Camera widget: the latest picture of the camera a widget shows, as a JPEG. Pulling a camera starts with these requests
 // and stops a few seconds after the last one; without a fresh picture the answer is a state, never an older picture.
 // "fresh" is read as text, not bound as a bool: a value the bool binder can't parse ("1") would answer 400 instead
-app.MapGet("/api/camera", (string? widget, string? fresh, string? screen, HttpRequest req, HttpResponse res, CameraFeeds cameras) =>
+app.MapGet("/api/camera", (string? widget, string? fresh, string? screen, int? display, HttpRequest req, HttpResponse res, CameraFeeds cameras) =>
 {
     // the screen goes over Wi-Fi only when allowed (#1131): the port says the route, and on the adb tunnel the phone's own
     // key says whether it is on a cable or on Wireless debugging. An iPhone's USB link arrives on the Wi-Fi port
@@ -987,11 +1000,36 @@ app.MapGet("/api/camera", (string? widget, string? fresh, string? screen, HttpRe
     var port = req.HttpContext.Connection.LocalPort;
     var route = CameraFeeds.RouteOf(port, usb.Port, Port, port == usb.Port ? usb.SerialsOf(req.Headers.Authorization) : []);
     // "screen=1": the panel shows the Screen sign over this camera's pictures, so it may be sent the screen (and only then)
-    var (status, jpeg, state) = cameras.Frame(req.Headers["X-PhoneBox-Device"].ToString(), widget, fresh is "true" or "1", route, screenSign: screen is "1");
+    var (status, jpeg, state) = cameras.Frame(req.Headers["X-PhoneBox-Device"].ToString(), widget, fresh is "true" or "1", route, screenSign: screen is "1",
+        display: Math.Max(display ?? 0, 0));
     res.Headers.CacheControl = "no-store";
     res.Headers["X-Content-Type-Options"] = "nosniff";
     if (status == 204) return Results.NoContent(); // no newer picture than the one this widget has
     return jpeg is null ? Results.Json(new { state }, statusCode: status) : Results.Bytes(jpeg, "image/jpeg");
+});
+// The screen as live H.264 for the enlarged picture of a Camera widget that controls it, under the rules of /api/camera
+app.MapGet("/api/camera/video", async (string? widget, string? screen, int? display, int? quality, string? format, HttpRequest req, HttpResponse res,
+    ScreenVideo video, CancellationToken ct) =>
+{
+    var route = RouteOf(req);
+    var device = req.Headers["X-PhoneBox-Device"].ToString();
+    // like the pictures: only a panel that shows the Screen sign is sent the screen
+    var (status, state) = screen is "1" ? video.Allowed(device, widget, route) : (409, "screen-changed");
+    if (status != 200) { res.StatusCode = status; await res.WriteAsJsonAsync(new { state }, ct); return; }
+    // asked again while it plays, like the live stream: a disconnected phone gets no further frame
+    var (port, https, method, path, origin, auth) = (req.HttpContext.Connection.LocalPort, req.IsHttps, req.Method, req.Path,
+        req.Headers.Origin.ToString(), req.Headers.Authorization.ToString());
+    bool StillAuthorized() => port == Port || gate.PhoneAllowed(port, https, method, path, origin, auth, device);
+    await video.Stream(res, device, widget, route, Math.Max(display ?? 0, 0), Math.Clamp(quality ?? 0, 0, ScreenVideo.Levels.Length - 1),
+        StillAuthorized, ct, flv: format is "flv");
+});
+// How many displays a Camera widget on this computer's screen can switch between, and their sizes
+app.MapGet("/api/camera/displays", (string? widget, HttpRequest req, ConfigStore cfg) =>
+{
+    var c = cfg.Get();
+    if (!CameraFeeds.Controls(c, PanelWidgets.Find(c, req.Headers["X-PhoneBox-Device"].ToString(), widget, CameraFeeds.WidgetType), RouteOf(req)))
+        return Results.NotFound();
+    return Results.Json(new { displays = DisplayLayout.All().Select(d => new { w = d.Width, h = d.Height }) });
 });
 // A browser tab shared as a camera: the /cast page on this computer sends its pictures here (a JPEG body), or an empty
 // body to ask whether a Camera widget wants that tab now. Local port only (not in Lan.AllowedOverLan): the pictures
@@ -1093,6 +1131,16 @@ app.MapGet("/api/octoprint", (OctoPrintMonitor octo, ConfigStore cfg) =>
 });
 app.MapPost("/api/octoprint/test", async (OctoPrintPrinter body, ConfigStore cfg, CancellationToken ct) =>
     Results.Json(await OctoPrintMonitor.TestTypedAsync(body, cfg.Get().OctoPrint, ct)));
+// TrueNAS servers: each server's name, the connection's state and what it last read (the system, the pools, the live
+// figures), for the TrueNAS widget (never the address, the user, the key or the system serial). The test, which reads the
+// server's certificate to pin it and then logs in with the key, stays local.
+app.MapGet("/api/truenas", (TrueNasMonitor truenas, ConfigStore cfg) =>
+{
+    var n = cfg.Get().TrueNas; // one read: the switch and the servers come from the same save
+    return Results.Json(new { enabled = n.Enabled, servers = truenas.Snapshot(n), at = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() });
+});
+app.MapPost("/api/truenas/test", async (TrueNasServer body, ConfigStore cfg, CancellationToken ct) =>
+    Results.Json(await TrueNasMonitor.TestTypedAsync(body, cfg.Get().TrueNas, ct)));
 // Website status: each site's id, name and last result, for the Website status widget (never the address, which can carry
 // a token). The test, which checks the address typed in Settings, stays local.
 app.MapGet("/api/websites", (WebsiteMonitor sites, ConfigStore cfg) =>
@@ -1176,8 +1224,19 @@ app.MapPost("/api/dictate", async (string? widget, string? text, string? key, st
 {
     var device = req.Headers["X-PhoneBox-Device"].ToString();
     var (status, error) = key is null
-        ? await dictation.TypeAsync(device, widget, text, ct)
-        : await dictation.PressAsync(device, widget, key, mods, ct);
+        ? await dictation.TypeAsync(device, widget, text, ct, RouteOf(req))
+        : await dictation.PressAsync(device, widget, key, mods, ct, RouteOf(req));
+    return error is null ? Results.Ok(new { ok = true }) : Results.Json(new { error }, statusCode: status);
+});
+// A Camera widget that controls this computer's screen: the computer's clipboard text, or the phone's pasted here
+app.MapGet("/api/dictate/clipboard", (string? widget, HttpRequest req, Dictation dictation) =>
+{
+    var (status, text, error) = dictation.CopyFromComputer(req.Headers["X-PhoneBox-Device"].ToString(), widget, RouteOf(req));
+    return error is null ? Results.Json(new { text }) : Results.Json(new { error }, statusCode: status);
+});
+app.MapPost("/api/dictate/clipboard", async (string? widget, ClipboardPaste body, HttpRequest req, Dictation dictation, CancellationToken ct) =>
+{
+    var (status, error) = await dictation.PasteAsync(req.Headers["X-PhoneBox-Device"].ToString(), widget, body.Text, ct, RouteOf(req));
     return error is null ? Results.Ok(new { ok = true }) : Results.Json(new { error }, statusCode: status);
 });
 
@@ -1622,14 +1681,13 @@ app.MapDelete("/api/claude/hook", (ConfigStore cfg) => ClaudeHook.ConfigureAll(f
 // found:false; an unreadable one available:false; a bad id 400 — never a 500.
 app.MapGet("/api/work/usage", (string? id, ConfigStore cfg) =>
 {
-    var sid = id is { } raw && raw.StartsWith("workbuddy:", StringComparison.Ordinal)
-        ? raw["workbuddy:".Length..] : id;
+    var (sid, edition) = Program.SplitUsageId(id);
     if (sid is null || !WorkBuddyIds.Usable(sid))
         return Results.BadRequest(new { error = "invalid session id" });
     var settings = cfg.Get().WorkBuddy;
     // same two switches that gate the frame's whole-home usage: turning "show usage" off must
     // hide this task's usage too, not just the aggregate card.
-    var result = WorkBuddyTaskUsage.Read(sid, settings.Sessions && settings.ShowUsage);
+    var result = WorkBuddyTaskUsage.Read(sid, settings.Sessions && settings.ShowUsage, edition: edition);
     if (!result.Enabled) return Results.Json(new { enabled = false, available = false, found = false, usage = (object?)null });
     if (!result.Found || result.Usage is null)
         return Results.Json(new { enabled = true, available = result.Available, found = false, usage = (object?)null });
@@ -1649,31 +1707,48 @@ app.MapGet("/api/work/usage", (string? id, ConfigStore cfg) =>
     });
 });
 
-// Recent WorkBuddy chats for the phone's history fold-out, read read-only from ~/.workbuddy/workbuddy.db.
-// Off until Settings › General › WorkBuddy › "Show WorkBuddy sessions" is on; while off the store is never
-// opened. A missing/old store degrades to available:false and a bad parameter to 400 — never a 500.
+// Recent WorkBuddy chats for the phone's history fold-out, read read-only from each edition's
+// own workbuddy.db. Off until Settings › General › WorkBuddy › "Show WorkBuddy sessions" is
+// on; while off the stores are never opened. A missing/old store degrades to available:false
+// and a bad parameter to 400 — never a 500.
 app.MapGet("/api/work/history", (string? window, long? beforeMs, string? beforeId, ConfigStore cfg) =>
 {
     // Capture the cache generation before reading the Sessions setting, so a concurrent Forget()
     // between the setting read and WorkBuddyHistory.Read invalidates the in-flight result.
     var generation = WorkBuddyHistory.Generation;
     var settings = cfg.Get().WorkBuddy;
-    var result = WorkBuddyHistory.Read(
+    // Each edition's own store answers its chats: the CN store is read first (the edition a
+    // single-edition user has, whose shape this endpoint kept), the Global store beside it
+    // when it answers too. An unavailable store contributes no items rather than an error —
+    // a machine with only one edition installed sees exactly the old response.
+    var cn = WorkBuddyHistory.Read(
         window ?? "d30", beforeMs, beforeId,
         settings.Sessions, settings.ShareSessionTitles,
         capturedGeneration: generation);
-    if (result.BadParameter)
+    var gl = WorkBuddyHistory.Read(
+        window ?? "d30", beforeMs, beforeId,
+        settings.Sessions, settings.ShareSessionTitles,
+        capturedGeneration: generation, edition: WorkBuddyEdition.Global);
+    if (cn.BadParameter || gl.BadParameter)
         return Results.BadRequest(new { error = "invalid history parameters" });
+    var items = cn.Items.Concat(gl.Items)
+        .OrderByDescending(r => r.Since).ThenByDescending(r => r.Id)
+        .ToList();
+    var total = cn.Total + gl.Total;
+    var (items2, next) = Program.MergeHistoryPages(items, cn, gl);
     return Results.Json(new
     {
-        enabled = result.Enabled,
-        available = result.Available,
-        now = result.Now,
-        total = result.Total,
-        items = result.Items.Select(r => new { id = r.Id, status = r.Status, since = r.Since, title = r.Title }),
-        next = result.Next,
+        enabled = cn.Enabled,
+        available = cn.Available || gl.Available,
+        now = cn.Now,
+        total,
+        items = items2.Select(r => new { id = r.Id, status = r.Status, since = r.Since, title = r.Title }),
+        next,
     });
 });
+
+// The two helpers below live on Program so the history-merge tests can call
+// them exactly the way the endpoint does.
 
 // The recent messages and steps of one running Claude Code session, for the phone's session details. Off until the user
 // turns on Settings › Claude Code › "Show the conversation on the phone"; only a session the monitor currently sees.
@@ -2165,6 +2240,14 @@ app.MapDelete("/api/settings/sound", (string kind, HttpRequest req, ConfigStore 
 app.Lifetime.ApplicationStarted.Register(() =>
     app.Logger.LogInformation("PhoneBox agent {Version} ready on http://127.0.0.1:{Port}, phone USB port {UsbPort} (config: {Path})",
         AppPaths.Version, Port, usb.Port, configPath));
+// --open-settings: the Linux package's launcher starts the agent with it, so a start from the applications menu opens the
+// settings page as a second launch does, once the agent listens (#1955). The systemd service does not pass it.
+if (args.Contains("--open-settings"))
+    app.Lifetime.ApplicationStarted.Register(() =>
+    {
+        try { FeedMonitor.OpenInBrowser(new Uri(endpoint.SettingsUrl)); }
+        catch (Exception e) { app.Logger.LogWarning("could not open the settings page: {Message}", e.Message); }
+    });
 // a second launch opens the installed agent's port; after a port change the AI agents' hooks still post to the old one:
 // move them (#682). A development agent does neither.
 if (!endpoint.FromArgument)
@@ -2218,6 +2301,78 @@ internal sealed record HomeAssistantVoiceRequest(string? Text);
 
 public partial class Program
 {
+    /// <summary>Merges the two editions' pages into one list plus one cursor. The
+    /// cursor is the page boundary the merge actually cut at, not one store's own
+    /// boundary: a store's Next points at its page end, and rows of the other store
+    /// can sit between the two stores' ends. The newer of the two boundaries is the
+    /// position the merged page can vouch for; rows newer than it are shown now,
+    /// older ones come with the next page — the next request pages BOTH stores under
+    /// this one common cursor, so every row cut here returns from its own store and
+    /// nothing is skipped and nothing is shown twice. Cutting at the boundary can
+    /// leave this page shorter than PageSize while a store still has rows: those rows
+    /// ride the next page. A store with no further page contributes no boundary at
+    /// all — an unavailable store answers no Next, so its rows stay on this page.
+    /// The boundary row itself stays: its own store showed it and the next request's
+    /// keyset (strictly below the bound) never returns it again.</summary>
+    internal static (List<WorkBuddyHistoryRow> Items, string? Next) MergeHistoryPages(
+        List<WorkBuddyHistoryRow> merged, WorkBuddyHistoryResult cn, WorkBuddyHistoryResult gl)
+    {
+        (long Since, string Id)? bound = null;
+        if (cn.Next is { } cnNext && gl.Next is { } glNext)
+        {
+            // The newer boundary wins: one store's page can end far above the
+            // other's, and the merged page must only vouch for rows past the
+            // shallower of the two ends — the other store's remaining rows sit
+            // deeper than that. When the two ends share a since, the larger
+            // bare id wins: the store it came from resumes exactly at it, and
+            // the other store's keyset (id < bound) reaches past its own page
+            // end, so no row between the two ends is stranded — the smaller
+            // id would hide that store's rows in between forever.
+            var cb = BoundaryOf(cnNext);
+            var gb = BoundaryOf(glNext);
+            bound = cb.Since != gb.Since
+                ? (cb.Since > gb.Since ? cb : gb)
+                : (string.CompareOrdinal(cb.Id, gb.Id) > 0 ? cb : gb);
+        }
+        else if (cn.Next is { } onlyCn) bound = BoundaryOf(onlyCn);
+        else if (gl.Next is { } onlyGl) bound = BoundaryOf(onlyGl);
+        if (bound is not { } b) return (merged, null);
+
+        // drop the rows the next page would otherwise show twice — everything
+        // strictly below the bound in (since, bare id) order — then emit the
+        // cursor. The bound row itself stays: its own store showed it and that
+        // store's next keyset (id < bound) never returns it again. Ids here
+        // carry the edition prefix and the cursor's id segment is bare, so the
+        // prefix is stripped from each side exactly once.
+        var items = merged.Where(r => r.Since > b.Since
+            || (r.Since == b.Since && string.CompareOrdinal(r.Id[WorkBuddyHistory.PrefixOf(r.Id).Length..], b.Id) >= 0)).ToList();
+        string? next = null;
+        if (items.Count > 0)
+            next = "m:" + b.Since + ":" + b.Id;
+        return (items, next);
+    }
+
+    /// <summary>Splits the id /api/work/usage is asked for into the bare session id and the edition to read
+    /// under. The row's prefix names the edition: <c>workbuddy-ai:</c> reads ~/.workbuddy-ai, <c>workbuddy:</c>
+    /// reads ~/.workbuddy, and a bare id (the shape an older phone sends) answers a null edition, which the
+    /// usage reader takes as the CN default it always read. The id is not judged here: the caller still
+    /// refuses one <see cref="WorkBuddyIds.Usable"/> does not accept.</summary>
+    internal static (string? Id, WorkBuddyEdition? Edition) SplitUsageId(string? id)
+    {
+        if (id is null) return (null, null);
+        if (id.StartsWith("workbuddy-ai:", StringComparison.Ordinal)) return (id["workbuddy-ai:".Length..], WorkBuddyEdition.Global);
+        if (id.StartsWith("workbuddy:", StringComparison.Ordinal)) return (id["workbuddy:".Length..], WorkBuddyEdition.Cn);
+        return (id, null);
+    }
+
+    /// <summary>Parses a page cursor ("m:&lt;since&gt;:&lt;bareId&gt;") into its bound, so the merged
+    /// history can compare the two stores' page ends and cut the merged list at the newer one.</summary>
+    internal static (long Since, string Id) BoundaryOf(string cursor)
+    {
+        var parts = cursor.Split(':', 3);
+        return (long.Parse(parts[1]), parts[2]);
+    }
+
     internal static bool IsHomeAssistantVoiceJsonContentType(string? contentType)
     {
         if (string.IsNullOrWhiteSpace(contentType)) return false;

@@ -8,13 +8,18 @@ Last updated: 2026-11-26 (PhoneBox 0.9.30).
 
 ## What stays on your devices
 
+- **Linux USB receiver batteries** (off by default). With permission, PhoneBox sends link and battery status
+  requests to supported hidraw interfaces and reads the replies. Only the device name, kind, battery level and
+  available charging state go to the widget. Raw reports are neither saved nor sent to the phone.
+
 - **Settings and layouts**: `config.json` in `%APPDATA%\PhoneBox` (Windows), `~/.config/PhoneBox` (Linux) or
   `~/Library/Application Support/PhoneBox` (macOS), plus `data.json` (pushed values and notifications) next to it.
   On macOS and Linux these files are readable only by your user (0600). The local settings API gives the keys and tokens
-  in them (the Wi-Fi and webhook keys, Home Assistant, OBS, Discord, Steam, Spotify, Plex and Immich) only to the
-  settings page in your browser; other requests get the settings without them. This is not a login: a program running on
-  this computer can imitate the page (see [SECURITY.md](SECURITY.md)). Private addresses you enter (calendars, feeds,
-  cameras with their passwords) and your shortcuts' commands are not left out.
+  in them (the Wi-Fi and webhook keys, Home Assistant, OBS, Discord, Steam, Spotify, Plex and Immich, and IP camera
+  addresses, which usually hold the camera's password) only to the settings page in your browser; other requests get
+  the settings without them. This is not a login: a program running on
+  this computer can imitate the page (see [SECURITY.md](SECURITY.md)). Other private addresses you enter (calendars,
+  feeds, websites) and your shortcuts' commands are not left out.
 - **Output selection pictures** are stored in `icons/outputs` next to `config.json` and shared only with your
   connected phone or paired browser panel when a saved widget uses them.
 - **Wallpaper and page pictures**: the wallpaper (Settings › Display) and the pictures you choose for a page's photo
@@ -75,6 +80,15 @@ Last updated: 2026-11-26 (PhoneBox 0.9.30).
   printer's name, the connection's state and the print's state (status, progress, time left, the file name, the
   temperatures and, when OctoPrint reports an error, its message, up to 160 characters, as OctoPrint wrote it), never
   the address, the port or the key.
+- **TrueNAS servers**: each server's name, IP address, port, user name, API key and certificate fingerprint, entered in
+  **Settings › General › TrueNAS servers**, are stored in `config.json` on this computer. The API key is write-only: the
+  settings page never gets it back, and it is never sent to the phone or written to the log. The phone gets each
+  server's name, the connection's state (only the kind of an error) and what the server last said: its host name,
+  version, uptime, CPU model and thread count, load averages, the live CPU use and temperature, memory and network rates,
+  and each pool's name, health, space, layout, disk and error counts and last scan. Never the address, the port, the
+  user, the key, the fingerprint or the server's serial number (the agent drops it from the answer). Nothing of what
+  the server says is written to disk. The previous key stays in `config.json.bak` until the next save, and clearing it
+  in Settings does not revoke it in TrueNAS: to retire a key, delete it there.
 - **Website status**: each site's name, address, expected status, word and pinned certificate fingerprint, entered in
   **Settings › General › Website status**, are stored in `config.json` on this computer. The address is never sent to the
   phone or written to the log, since it can carry a token. The phone gets each site's name, an id made from it, and the
@@ -140,6 +154,14 @@ Last updated: 2026-11-26 (PhoneBox 0.9.30).
   macOS asks once whether PhoneBox may read your calendars. Every 10 minutes it reads the next two weeks of the calendars
   you picked (title, times, location); nothing in your calendars is changed. The events go to your paired phones like an
   iCal feed's; the list of your calendars is shown only on this computer's settings page.
+- **Cover from your music files** (macOS, off by default; the Now playing widget's *Mac: cover from your music files*
+  option): for a Spotify song whose artwork is still missing a few seconds after it starts (as for a song from
+  Spotify's Local Files, but also a streamed song whose cover does not come), the agent searches your home folder with
+  Spotlight (`mdfind`) for an audio file with the title, artist and album shown, skipping iCloud Drive and other cloud
+  folders, and reads the picture embedded in its tags. Nothing is written; only the picture goes to your paired phone,
+  like any other cover. Turn the option off and nothing is searched. Reading a file in `~/Music` brought up
+  no macOS question in testing; a file in Documents, Downloads or Desktop may make macOS ask once whether PhoneBox may
+  read that folder.
 - **Game library**: the Game library widget reads Steam's own files on this computer (the installed games' manifests,
   `localconfig.vdf` for when each was last played, covers from Steam's library cache, and the game running now). On
   Windows it also reads what the Epic Games Launcher (its manifests), the EA app, GOG Galaxy, Ubisoft Connect and the
@@ -206,6 +228,15 @@ Last updated: 2026-11-26 (PhoneBox 0.9.30).
   data and pictures), but not the terminal, trackpad, dictation, Home Assistant voice, the computer's sound, the
   clipboard, the phone bridge, the webhook API, pairing or the phone app's update. **Revoke** next to a browser in that
   card ends its access at once; turning the switch off ends every browser's.
+- **Reconnect the phone when the computer starts** (Settings › Phone connection, off by default): the agent puts a script
+  in `/data/local/tmp` on the phone and starts it over adb, with the rights adb has. It reads whether the phone is
+  charging and from what, and can make the USB port detect its other side again; it connects to nothing. Its log there
+  holds times and those states. While it decides or tries, it asks the PhoneBox app to keep the processor on (a wake
+  lock that ends by itself a minute after the last ask; adb's shell can ask for it, no ordinary app can), or Android
+  itself when the app is too old to answer or Android turned the app's lock off, if Android has such a lock; it lets go
+  of what it took when it is done or stopped. The agent notes the phone's serial number in `usb-reconnect.json` next to
+  the config, to stop the script and delete its files when you turn the setting off (at the phone's next connection if
+  it is away).
 - **ADB over Wi-Fi** (Settings › Phone connection › Wi-Fi ADB, Android 11 or later): the agent runs `adb pair` or
   `adb connect` with the IP address and port you enter (an address on your network or Tailscale; host names and internet
   addresses are refused), and adb then talks to the phone's Wireless debugging port. The six-digit pairing code goes to
@@ -374,6 +405,20 @@ Last updated: 2026-11-26 (PhoneBox 0.9.30).
   starts with or a web host; never the full command, file contents or tool results. Only a session the monitor shows
   can be opened, from the folder it was found in. That text is held in memory for at most a minute after the last
   request and is never written to disk. Turning a setting off stops the read and forgets what was read.
+- **GitHub Copilot sessions** (off by default; **Settings › General › GitHub Copilot sessions**): while **Show GitHub
+  Copilot sessions on this computer** is on, the agent reads `~/.copilot/data.db` and `~/.copilot/session-store.db`
+  (`%USERPROFILE%\.copilot` on Windows, `~/.copilot` on Linux and macOS). While **Watch GitHub Copilot sessions in
+  running WSL distributions** is on (Windows only, independent of the host switch), it reads the same files in the homes
+  of the running WSL distributions' default users, asking `wsl.exe --list --running` right before each read; a stopped
+  distribution is never started. Only session metadata (id, project/workspace names or working folder, model, status,
+  times, token totals and context usage) is selected for the AI sessions widget. `activity_items.preview`, prompts,
+  replies and tool arguments are never selected, and Copilot's `config.json` is not read. Titles are read and sent
+  only while **Show GitHub Copilot session titles on the phone** is also on; with it off no title is kept or sent. When a database is locked, or sits
+  in a WSL distribution (where it is read at most every 20 seconds), the agent copies it whole, with its SQLite sidecars,
+  into a private temporary folder that only your user can open (owner-only permissions on Linux and macOS, an owner-only
+  access list on Windows). A whole-file copy may contain other data; it is read there and the folder is deleted right
+  after, on a best-effort basis. Nothing is sent anywhere but to the paired phone.
+  Turning both switches off stops the reads and forgets cached rows. Copilot quotas are a separate feature (above).
 - **Kiro quota** (off by default): Kiro is not in the default provider list, so nothing is read until you tick it in
   an AI quotas or CodexBar widget, a Clock's status line or a Quota ring. While an enabled page shows Kiro quotas, the
   agent reads, once a minute, the end of the Kiro IDE's own client log (`q-client.log`, under `%APPDATA%\Kiro\logs` on
@@ -567,7 +612,15 @@ Last updated: 2026-11-26 (PhoneBox 0.9.30).
   over USB only, unless **Also to a phone over Wi-Fi** is on too (a phone on Android's Wireless debugging and an
   iPhone's cable link count as Wi-Fi here). Turning the switch off stops it at once; otherwise it stops about 10 seconds
   after the widget last asked for a picture. No sound is captured, nothing is recorded or kept, and no connection
-  leaves this computer for it.
+  leaves this computer for it. With the widget's **Control this computer** option on, the enlarged screen is sent as
+  H.264 video instead (ffmpeg's ddagrab or gdigrab and the first H.264 encoder that works: NVIDIA, AMD, Windows' own or
+  libx264), under the same switches (Wi-Fi included: with the screen on USB only, a phone on Wi-Fi can neither see nor
+  control it); taps, the joystick, scrolling and keys move this computer's mouse and keyboard like the Trackpad
+  widget. **Clipboard** reads or sets text only when you tap one of its two buttons: the phone's copied text is pasted
+  on this computer, or this computer's is copied to the phone (100,000 characters at most), and neither is kept or
+  logged. Text a password manager marks as private on this computer is never copied to the phone, and the phone's text
+  is put on this computer's clipboard marked the same way, so clipboard history keeps neither. While the video plays,
+  the Android app holds Android's low-latency Wi-Fi mode, and lets it go when the picture closes.
 - **A browser tab in a Camera widget** (any system, Chrome or Edge): under the same switches as the screen above, and
   only once a browser tab is added in **Settings › General › Cameras** and you pick a tab in the browser's own sharing
   prompt on the **Share a tab** page. While that page stays open and an enabled page shows a Camera widget for it, the
@@ -586,10 +639,11 @@ Last updated: 2026-11-26 (PhoneBox 0.9.30).
   USB or Wi-Fi, and nothing else: not the settings, the other cameras or the phone. Its pictures follow the same
   rules and switches as the **Share a tab** page's above. PhoneBox ships no extension and trusts none by itself;
   clearing the list or turning the screen switch off shuts the extension out at once.
-- **Sound for the Spectrum bars widget** (Windows, and Linux with **Show sound levels on Linux** on): while an enabled page with the widget is on the phone's screen,
+- **Sound for the Spectrum bars widget (and Custom HTML with *Receive the audio spectrum* on)** (Windows, and Linux with **Show sound levels on Linux** on): while an enabled page with the widget is on the phone's screen,
   the agent captures what the default output device plays, analyzes it in memory and sends only 48 loudness levels
-  per frame to the phone. Audio is never stored or sent; capture stops a few seconds after the widget leaves the
-  screen, and removing the widget or turning its page off turns it off. On Linux it reads the default output's monitor with `parec`, or, with **Sound: Only the app in Now playing**, only the stream of the shown player (`parec --monitor-stream`); that stream is found by the player's process name, as on Windows, so another program whose process name contains it (such as `spotifyd` while Spotify is shown) can be read too (PipeWire only, never a
+  per frame to the phone (about 15 frames a second to a Custom HTML frame, never audio). Audio is never stored or sent; capture stops a few seconds after the last such widget leaves the
+  screen, and removing the widget, turning **Receive the audio spectrum** off or turning its page off stops it once no other
+  widget on screen asks for it. On Linux it reads the default output's monitor with `parec`, or, with **Sound: Only the app in Now playing**, only the stream of the shown player (`parec --monitor-stream`); that stream is found by the player's process name, as on Windows, so another program whose process name contains it (such as `spotifyd` while Spotify is shown) can be read too (PipeWire only, never a
   microphone: the capture is never moved or first linked to another source), and KDE Plasma's tray shows it as
   microphone use while it runs; with the switch off nothing is read.
 - **Linux system notifications on the panel** (Settings › Computer notifications, Linux only; off by default): when the
@@ -615,6 +669,12 @@ Last updated: 2026-11-26 (PhoneBox 0.9.30).
   presses a key (moving between desktops or pages). While you gesture, the agent reads the Mac's Trackpad, `com.apple.dock`
   and `com.apple.symbolichotkeys` preferences (at most once every 2 seconds) to do what your own trackpad would do. Only
   the gesture settings are kept, in memory, and nothing is stored or sent.
+- **Device batteries** (Settings › General › Device batteries, Windows; the Corsair, AULA and AJAZZ, Logitech and VGN
+  switches, each off by default): with a switch on, the agent asks that device — or its USB receiver, the device on its
+  cable, or its 2.4 GHz dongle — for the battery level over USB on this computer. Nothing is sent over the network:
+  no request leaves the computer, and the only thing carried away is the level the widget shows, to paired phones as
+  every other panel value. A device that does not answer is asked again after a pause that grows from one to five
+  minutes (an AULA, AJAZZ or VGN mouse that is switched off), or not until it is plugged in again.
 - **Local services**: LibreHardwareMonitor's web server (`127.0.0.1`, port 8085 by default), MSI Afterburner's monitoring
   shared memory (read only, for the CPU temperature and power while LibreHardwareMonitor isn't running; PhoneBox has no
   switch of its own for it: it stops while Afterburner isn't running or LibreHardwareMonitor answers), a running Antigravity language server
@@ -656,13 +716,27 @@ When **Show WorkBuddy sessions** is on, the session-history reader also opens Wo
 `~/.workbuddy/workbuddy.db`, together with its `workbuddy.db-wal` write-ahead log when one is present (committed
 writes may live there). The agent opens it read-only with `query_only` set — it never writes, migrates or
 checkpoints the store. Only the `sessions` table's own fields are used: status, timestamps and identifiers to
-list past sessions, and the chat's title only while chat-title sharing is on. The live-status reader does not
-open this database; it uses status files and transcripts to tell whether a chat is still running. No prompt
+list past sessions, and the chat's title only while chat-title sharing is on. No prompt
 text or chat content is read from the database, and nothing from it is written to disk by PhoneBox.
+
+WorkBuddy has two editions (中国版 under `~/.workbuddy`, 国际版 under `~/.workbuddy-ai`), and everything
+above is read per edition from that edition's own folders; the paths here name the 中国版's. On a machine
+with only one edition installed, only that edition's folders are read, and nothing about the reading
+changes. When both editions' folders are there, the live-status reader of each edition also opens
+the *other* edition's `workbuddy.db` the same read-only way — one `SELECT id FROM sessions`, cached
+against the store's own stamp (a read that fails is tried again after ten seconds) — whether or not
+the two share one physical projects folder: the ids say which edition a transcript belongs to, so
+that when they do share one (a symlink layout) a chat filed in one edition is never listed as the
+other's chat. The ids are used only for that comparison and are not sent or written anywhere.
+The reader never opens the chat's own database for its content:
+status files and transcripts still tell whether a chat is running, and the transcript content
+rules above apply unchanged.
 
 WorkBuddy's **Always allow** is off by default (Settings › General › WorkBuddy › *Offer Always allow on the phone for
 requests that only read files on this computer*). With it on, the card of a request that only reads files here
-(reading, listing or searching them; never fetching or searching the web) gets a third button, and a tap on it is remembered on this computer in `~/.workbuddy/phonebox-always.json`: the workspace path, the
+(reading, listing or searching them; never fetching or searching the web) gets a third button, and a tap on it is remembered on this computer in `~/.workbuddy/phonebox-always.json` —
+one list for both editions, also when the request came from the 国际版, so a pair allowed from either edition's
+card is applied to requests from both: the workspace path, the
 tool name and when it was allowed, for at most 256 pairs, never what the request would read. The next request for the
 same tool in the same workspace is allowed without reaching the phone; the agent's log names the tool and the workspace
 folder. The list is shown under the switch, only on the settings page on this computer (the phone can neither read nor
@@ -753,6 +827,7 @@ only while a page shows it.
 
 | Feature | Where | What is sent |
 |---|---|---|
+| GitHub Copilot quota (off by default) | `GET https://api.github.com/copilot_internal/user`, at most every 5 minutes, and only while Copilot is checked in **Settings › General › AI quotas & CodexBar** and an enabled page shows its quotas. Untick Copilot there to stop the native requests | The GitHub.com sign-in token read from `gh auth token --hostname github.com`, sent only to `api.github.com` without following redirects. PhoneBox does not save or log the token or send it to the phone; only the usage percentages and reset date reach the quota widget |
 | iPhone USB connection | The local usbmuxd service (`127.0.0.1:27015` on Windows, `/var/run/usbmuxd` or `/run/usbmuxd` on macOS and Linux), while the agent’s Wi-Fi & Tailscale listener is enabled. Turn it off in the agent settings and restart the agent to stop connections | Device discovery and a connection request for a USB device’s local relay. The response to the iPhone’s fresh challenge uses the existing pairing key. The service relays encrypted HTTPS between the agent and the paired iPhone |
 | Grok quota | Only while an enabled page shows Grok quotas (a Quotas or CodexBar widget, or a Clock with its status line, whose providers include Grok, or a Quota ring set to Grok) and the Grok CLI is signed in on this computer. `cli-chat-proxy.grok.com/v1/billing?format=credits` every 3 minutes after a successful check (sooner after a failed one, as often as every 30 seconds while the network is down; later when Grok asks it to wait), and `cli-chat-proxy.grok.com/v1/settings` for the plan name at most every 6 hours (that request gives up after 2 seconds). Remove those widgets, or take Grok out of their providers, to stop the requests | The bearer token the Grok CLI stores in `~/.grok/auth.json` (`GROK_HOME` overrides that folder); read-only, PhoneBox never refreshes it, never logs it and never sends it to the phone |
 | Ollama quota (off by default) | Only while an enabled page shows Ollama quotas (a Quotas or CodexBar widget, or a Clock with its status line, whose providers include Ollama, or a Quota ring set to Ollama); Ollama is not in the default provider list, so nothing is asked until you tick it in **Settings › General › AI quotas & CodexBar** or pick it in a widget, and an API key is set. `ollama.com/api/balance` ([docs](https://docs.ollama.com/api/balance)) every 3 minutes after a successful check (sooner after a failed one, as often as every 30 seconds while the network is down; later when Ollama asks it to wait). To stop the requests, untick Ollama there, take it out of the provider list of each widget that has its own, and set any Quota ring on Ollama to another provider; or remove the key both in Settings and from `OLLAMA_API_KEY` (on Windows also the variable saved for your user or the machine), and remove that provider's rows under **Other accounts** (each one has its own key there) | Only the API key, nothing else: the one pasted in **Settings › General › AI quotas & CodexBar › Ollama API key** (kept in `config.json` on this computer and write-only there: the settings page never shows it again), or without one the key in the `OLLAMA_API_KEY` environment variable (on Windows also the one saved for your user or the machine), as a bearer token. Each other Ollama account added in **Other accounts** sends its own key the same way, to `ollama.com` only; PhoneBox never logs it and never sends it to the phone. Ollama returns the plan's included usage, the included dollars left and the purchased credit balance, which reach the phone on the quota card |
@@ -775,7 +850,7 @@ only while a page shows it.
 | Synced lyrics widget | `lrclib.net` (LRCLIB, free and open, no account), off until you turn on a Synced lyrics widget's **Look up lyrics on LRCLIB** (per widget) or a media widget's **Look up lyrics on LRCLIB** option. Then asked by the agent when a song starts, only for a widget on an enabled page with the option on; the phone never contacts it. The exact lookup sends the title, artist, album and length; when it finds nothing (or the song is longer than an hour), a search sends the title and artist only. A song is asked again only once its answer has expired or was dropped from the 100. Answers are kept in memory only, never on disk: an answer is reused for 6 hours for a song that was found and 30 minutes for one that was not, at most 100 songs; an expired answer is dropped the next time any widget asks for lyrics, and all of them when the agent stops; after a failure nothing is asked for a while (1 minute, doubling up to 30, or as long as LRCLIB's Retry-After asks). Turn the option off or remove the widget to stop the requests | The title, artist, album and length of the track playing on this computer, and a `PhoneBox/<version> (+https://github.com/ersinkoc/phonebox)` user agent; nothing about you |
 | Stocks widget (phone) | `qt.gtimg.cn` (Tencent), and `proxy.finance.qq.com` for intraday charts. The agent requests data over HTTPS for the saved watchlist when a Stocks widget on an enabled page asks for it. Remove the widget to stop the requests | The watchlist codes you chose (e.g. `sh000001`); nothing about you |
 | Stock forum widget (phone) | `guba.eastmoney.com` and `gbapi.eastmoney.com` (East Money), only while an enabled page shows a Stock forum widget; the agent requests the configured code over HTTPS, caching successful answers for ten minutes and failures for five minutes. Remove the widget to stop the requests | The stock code of the forum (a 6-digit code you chose); nothing about you |
-| GitHub widget | `api.github.com`, through your own GitHub CLI (`gh`). The phone gets your pull requests and the number of unread notifications; the notifications' titles, repositories, reasons and times only while a GitHub widget on an enabled page has **List the unread notifications** on (off by default). They come from every repository you watch, private and organisation ones included, and from security alerts and CI runs | Whatever `gh` sends with its own sign-in |
+| GitHub widget | `api.github.com`, through your own GitHub CLI (`gh`). The phone gets your pull requests and the number of unread notifications; the notifications' titles, repositories, reasons and times only while a GitHub widget on an enabled page has **List the unread notifications** on (off by default). They come from every repository you watch, private and organisation ones included, and from security alerts and CI runs. With counter options enabled, the agent reads your organisations and teams to compute review counts, only numbers reach the phone | Whatever `gh` sends with its own sign-in |
 | GitHub stars widget | `api.github.com`, each listed repository every 20 minutes, only while a GitHub stars widget on an enabled page lists it (up to 8 repositories). Remove the widget, or the repository from its list, to stop it | The repository names you list; with `gh` signed in and only when GitHub turns away an anonymous request with a server error, your GitHub CLI token, to `api.github.com` only (never for a repository that is not found, and a private one read that way is treated as not found). One star count per repository and day is kept in `github-stars.json` next to `config.json`, for 15 days |
 | Hacker News widget (phone) | `hacker-news.firebaseio.com` | Nothing but the request |
 | Exchange rates widget (phone) | `api.frankfurter.dev`; optionally `www.cbr.ru` (RUB), `api.bcra.gob.ar` (ARS), and `totoro.banrep.gov.co` (COP) | The currencies you chose. The three central-bank sources are off by default and are contacted only when their individual switch is on and an Exchange rates widget on the shown page or a page next to it (which the panel prepares ahead) needs that currency; a load already under way can finish its next source after the page is left. Each is sent only the date range of the history (the last 31 days), and the Bank of Russia also its own internal code for the US dollar, read from its currency list (fetched once a day). Each history is fetched again after a day (Banco de la República's after an hour); the last one stays stored on the phone and is shown while the source can't be reached |
@@ -795,6 +870,7 @@ only while a page shows it.
 | MQTT broker (off by default) | The broker you enter in **Settings › General › MQTT**, which may be on this network or on the internet (a public broker sees this computer's address, the client id and everything the agent sends it). Once **Connect to an MQTT broker** is on, the agent connects and stays connected, trying again after a failure with a wait that grows to a minute, until you turn it off or clear the address; the agent subscribes to the topics you list in the same card (with **Clean session** off a broker may keep a removed topic after the agent restarts, and its messages are ignored), and publishes only the actions you define in the same card, each when an **MQTT** widget that lists it with **Allow MQTT actions from the phone** on (off by default) asks for it: the phone sends the action's ID (and a slider its number), never a topic or a message. Each message of such a topic becomes the pushed value of the key you chose (at most once a second per key), which the phone then shows like a webhook's value. An **MQTT** widget also asks for the connection's state (over Wi-Fi with the phone's key): it gets the state, the time of the last message and a kind of error, nothing else. **Test** connects once and disconnects, and subscribes to nothing. The phone never contacts the broker and never gets its address, user name, password or topics. The certificate is always checked: a broker with its own certificate is trusted only through the CA file or the fingerprint you enter, and there is no switch to skip the check. A last will is sent only if you enter a topic (retained only if you tick it) | The login you enter (user name and password, in MQTT's CONNECT packet; in the clear unless you tick **Use TLS**), the keep-alive pings, the client id (yours, or `phonebox-` and eight characters derived from this computer's name), the topics you subscribe to, the actions' topics and messages when the phone sends one and, if you set one, the last will's topic and message. The address, user name and password stay in `config.json` |
 | Klipper printers (off by default) | The printers you enter in **Settings › General › Klipper printers**, on your local network only (this computer, a private, link-local or unique local address; any other address, or a name that resolves to none of these, is refused before anything is sent to the printer; a name rather than an address is looked up first through this computer's DNS resolver, which may be outside your network): their own Moonraker API, nothing goes to a printer maker's cloud. Once **Read Klipper printers** is on, the agent asks a printer only while a **Klipper printer** widget on an enabled page shows it, every 5 seconds, trying again after a failure with a wait that grows to a minute; it stops when the widget is removed, the page is turned off, the setting is turned off or the printer is removed. It reads the printer's state (`/printer/objects/query`), its list of objects once per connection, and the printed file's metadata (`/server/files/metadata`, with the file name the printer reports, folders included) once per file; both are asked again after a failed poll, and a metadata read that failed is asked again later in the same print; it sends no G-code and calls nothing that changes the printer, so it cannot start, stop or change a print. **Test** asks `/server/info` once. A **Klipper printer** widget asks the agent for the printers' state (over Wi-Fi with the phone's key) | Plain HTTP requests on your network, with the API key you enter (if any) in the `X-Api-Key` header and the agent's version in the `User-Agent` |
 | OctoPrint printers (off by default) | The OctoPrint servers you enter in **Settings › General › OctoPrint printers**, on your local network only (this computer, a private, link-local or unique local address; any other address, or a name that resolves to none of these, is refused before anything is sent; a name rather than an address is looked up first through this computer's DNS resolver, which may be outside your network): their own OctoPrint API, nothing goes to a cloud service. Once **Read OctoPrint printers** is on, the agent asks a server only while an **OctoPrint printer** widget on an enabled page shows it, every 5 seconds (`GET /api/job` and `GET /api/printer?exclude=sd,history`), trying again after a failure with a wait that grows to a minute; it stops when the widget is removed, the page is turned off, the setting is turned off or the printer is removed. It sends no command and no G-code, so it cannot start, stop or change a print. **Test** asks `/api/version` and `/api/job` once. An **OctoPrint printer** widget asks the agent for the printers' state (over Wi-Fi with the phone's key) | Plain HTTP requests on your network, with the API key you enter in the `X-Api-Key` header and the agent's version in the `User-Agent` |
+| TrueNAS servers (off by default) | The TrueNAS servers you enter in **Settings › General › TrueNAS servers**, on your local network only (this computer, a private, link-local or unique local address; any other address, or a name that resolves to none of these, is refused before anything is sent; a name rather than an address is looked up first through this computer's DNS resolver, which may be outside your network): their own TrueNAS API over a secure WebSocket (`wss://<address>:<port>/api/current`), nothing goes to a cloud service. Once **Read TrueNAS servers** is on, the agent connects to a server only while a **TrueNAS** widget on an enabled page shows it, and keeps that one connection open: it logs in with the key, and every 60 seconds calls `system.info`, `pool.query`, `pool.dataset.query` (the pools' root datasets only, their `used` and `available` only) and `boot.get_state`; while an **Overview** shows the server it also subscribes to `reporting.realtime`, the live figures TrueNAS pushes every few seconds. After a failure it tries again with a wait that grows from 10 seconds to 5 minutes (5 minutes at once for a refused or expired key, a missing role or a changed certificate); it closes the connection when the widget is removed, the page is turned off, the setting is turned off or the server is removed. It calls no method that changes the server and none that reads the disks themselves (no SMART test, no disk temperature query). The certificate is pinned and the check is never turned off: **Test** with no pin yet only makes the TLS handshake to read the certificate the server presents, so the page can show and pin it, and sends nothing else, not even the key; with a pin it accepts only that certificate, and a different one is refused before the key is sent and replaced only when you press **Pin the new certificate**. **Test** then logs in and calls `system.info` once. A **TrueNAS** widget asks the agent for the servers' state (over Wi-Fi with the phone's key) | The user name and the API key you enter (in `auth.login_ex`, inside TLS, asking TrueNAS to leave the user's details out of its answer), the calls above, the WebSocket's keep-alive pings and the agent's version in the `User-Agent` |
 | Website status (off by default) | The addresses you enter in **Settings › General › Website status**, which may be on the internet or on your network. Once **Check websites** is on, the agent checks a site only while a **Website status** widget on an enabled page shows it or an enabled **a website is down** rule names it, every 60 seconds by default (never less than 30), one check at a time per site; it stops when the widget or the rule is removed or turned off, the page is turned off, the setting is turned off or the site is removed. **Test** checks the address once. A name is looked up through this computer's DNS resolver. The certificate is always checked; a site with its own certificate is accepted only through the fingerprint you pin, and there is no switch to skip the check. A **Website status** widget asks the agent for the results (over Wi-Fi with the phone's key) | A plain `GET` of the address, with the agent's version in the `User-Agent` and no cookies (any the site sets are dropped), following at most 3 redirects. The page is read only for the word you enter, up to 64 KB |
 | Jellyfin (off by default) | The server you enter in **Settings › General › Jellyfin**: over https any address, which may be on the internet; over http only this computer or a private, link-local or unique local address (any other address, or a name that resolves to none of these, is refused before anything is sent). A name is looked up through this computer's DNS resolver. Once **Read a Jellyfin server** is on, the agent asks it only while a **Jellyfin** widget is on the screen of a phone, a tablet or a browser: the sessions at most every 8 seconds, the lists at most once a minute (sooner after a failed read or a change of the Jellyfin settings or of the sections shown), and a poster only when it is not already in memory. It stops when the widget is removed, its page is turned off or the setting is turned off. **Connect and load the users** asks for the users once. Redirects are never followed | GET requests with the API key in a header, the chosen user's id for the two lists, the id of a poster, and `PhoneBox/<version>` as the user agent |
 | Bambu Lab printers (off by default) | The printers you enter in **Settings › General › Bambu Lab printers**, on your local network only (an internet address, or a name that resolves to one, is refused before anything is sent): nothing goes to Bambu's cloud. Once **Connect to Bambu Lab printers** is on, the agent connects to a printer's own MQTT server (port 8883, TLS pinned to the printer's certificate) only while a **Bambu Lab printer** widget on an enabled page shows that printer, trying again after a failure with a wait that grows to a minute; it disconnects when the widget is removed, the page is turned off, the setting is turned off or the printer is removed. It subscribes to the printer's reports and asks once per connection for a full report; it publishes nothing else, so it cannot start, stop or change a print. **Test** connects once and disconnects: with no pin yet it only makes the TLS handshake to read the certificate the printer presents, so the page can show and pin it, and sends no login and no access code; with a pin it logs in, accepts only that certificate, and a different one is refused before the login and replaced only when you press **Pin the new certificate**. A **Bambu Lab printer** widget asks the agent for the printers' reports (over Wi-Fi with the phone's key) | The user name `bblp` and the access code you enter (in MQTT's CONNECT packet, inside TLS), the keep-alive pings, a client id derived from this computer's name and the printer's serial number, the subscription to the printer's report topic and the request for a full report |

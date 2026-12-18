@@ -55,8 +55,14 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
 
     public static bool RunningInBundle => OperatingSystem.IsMacOS() && BundleDir(AppContext.BaseDirectory) is not null;
 
-    /// <summary>The agent can replace itself: from the install folder (setup, zip) or as PhoneBox.app (disk image).</summary>
-    public static bool CanUpdateAgent => RunningInstalled || RunningInBundle;
+    /// <summary>
+    /// The agent can replace itself: from the install folder (setup, zip) or as PhoneBox.app (disk image), and never when a
+    /// package manager installed it (<see cref="PackageMarker"/>), even from one of those folders.
+    /// </summary>
+    public static bool CanUpdateAgent => CanUpdate(PackageMarker.ManagedBy, RunningInstalled, RunningInBundle);
+
+    internal static bool CanUpdate(string? managedBy, bool runningInstalled, bool runningInBundle) =>
+        managedBy is null && (runningInstalled || runningInBundle);
 
     /// <summary>
     /// On macOS/Linux the .NET host reports the agent's folder with symbolic links resolved, while the install folder
@@ -103,8 +109,14 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("PhoneBox/" + AppPaths.Version);
         _http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         CleanupOldFiles();
-        if (RunningInBundle) CleanupBundleLeftovers(BundleDir(AppContext.BaseDirectory)!);
-        if (RunningInstalled) RemoveFrameworkDependentLeftovers(InstallDir, SingleFile);
+        // a packaged agent's files belong to its package manager: nothing next to it is removed
+        if (PackageMarker.ManagedBy is { } manager)
+            log.LogInformation("installed by a package manager ({Manager}): it updates the agent, PhoneBox only the phone app", manager);
+        else
+        {
+            if (RunningInBundle) CleanupBundleLeftovers(BundleDir(AppContext.BaseDirectory)!);
+            if (RunningInstalled) RemoveFrameworkDependentLeftovers(InstallDir, SingleFile);
+        }
         await Task.Delay(TimeSpan.FromSeconds(20), ct);
         var nextCheck = DateTime.MinValue;
         while (!ct.IsCancellationRequested)
@@ -825,14 +837,17 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
         Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps && u.Host.Equals("api.github.com", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The GitHub CLI's token (gh auth token), or null when gh is missing or not signed in.</summary>
-    internal static async Task<string?> GhTokenAsync(CancellationToken ct)
+    internal static Task<string?> GhTokenAsync(CancellationToken ct) => GhTokenAsync(ct, null);
+
+    internal static async Task<string?> GhTokenAsync(CancellationToken ct, string? hostname)
     {
         try
         {
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             cts.CancelAfter(TimeSpan.FromSeconds(10));
-            var t = (await GitHubMonitor.Gh(["auth", "token"], cts.Token)).Trim();
-            return t.Length > 0 && !t.Contains(' ') ? t : null;
+            string[] args = hostname is null ? ["auth", "token"] : ["auth", "token", "--hostname", hostname];
+            var t = (await GitHubMonitor.Gh(args, cts.Token)).Trim();
+            return t.Length > 0 && !t.Any(char.IsWhiteSpace) && !t.Any(char.IsControl) ? t : null;
         }
         catch (Exception) when (!ct.IsCancellationRequested) { return null; }
     }
@@ -1309,7 +1324,8 @@ public static class AppRestart
         if (string.Equals(Path.GetFileNameWithoutExtension(executable), "dotnet", StringComparison.OrdinalIgnoreCase))
             // only a framework-dependent agent runs under dotnet; Assembly.Location is empty in a single-file app
             start.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, typeof(AppRestart).Assembly.GetName().Name + ".dll"));
-        foreach (var arg in args.Where(a => a != "--restart")) start.ArgumentList.Add(arg);
+        // --open-settings opened the page at the first start; the page already open follows the restart on its own (#1982)
+        foreach (var arg in args.Where(a => a is not "--restart" and not "--open-settings")) start.ArgumentList.Add(arg);
         start.ArgumentList.Add("--restart");
         return start;
     }

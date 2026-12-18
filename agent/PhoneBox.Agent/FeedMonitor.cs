@@ -470,7 +470,7 @@ internal static partial class FeedParser
         return sb.Append(s, i, s.Length - i).ToString();
     }
 
-    [GeneratedRegex(@"^(?:[A-Za-z]+,?\s*)?(\d{1,2})\s+([A-Za-z]{3})[A-Za-z]*\.?\s+(\d{2,4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(.*)$")]
+    [GeneratedRegex(@"^(?:[A-Za-z]+,?\s*)?([0-9]{1,2})\s+([A-Za-z]{3})[A-Za-z]*\.?\s+([0-9]{2,4})\s+([0-9]{1,2}):([0-9]{2})(?::([0-9]{2}))?\s*(.*)$")]
     private static partial Regex Rfc822();
 
     private static readonly string[] Months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
@@ -487,6 +487,7 @@ internal static partial class FeedParser
         if (string.IsNullOrWhiteSpace(s)) return 0;
         s = s.Trim();
         if (s.Length > 64) return 0; // no real date is longer; keeps the patterns below cheap
+        if (s.Any(c => c > '9' && char.IsDigit(c))) return 0; // arabic-indic and such, int.Parse takes only 0-9
         var m = Rfc822().Match(s);
         if (m.Success)
         {
@@ -495,6 +496,7 @@ internal static partial class FeedParser
             var year = int.Parse(m.Groups[3].Value, CultureInfo.InvariantCulture);
             if (m.Groups[3].Value.Length == 2) year += year < 50 ? 2000 : 1900;
             var zone = m.Groups[7].Value.Trim();
+            if (zone.Length == 6 && zone[3] == ':') zone = zone.Remove(3, 1); // +05:30
             var offset = TimeSpan.Zero;
             if (zone.Length == 5 && zone[0] is '+' or '-' && int.TryParse(zone.AsSpan(1), NumberStyles.None, CultureInfo.InvariantCulture, out var hhmm))
                 offset = TimeSpan.FromMinutes((hhmm / 100 * 60 + hhmm % 100) * (zone[0] == '-' ? -1 : 1));
