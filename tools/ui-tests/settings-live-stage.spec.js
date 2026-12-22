@@ -11,8 +11,8 @@ test('settings page loads and navigates with the live preview stage saved', asyn
   await page.goto('/settings/');
   await expect(page.locator('#previewBox iframe')).toHaveCount(1);
   await expect(page.locator('#stageSeg [data-v="live"]')).toHaveClass(/\bon\b/);
-  await page.locator('nav a[href="#general"]').click();
-  await expect(page.locator('section#general')).toHaveClass(/\bon\b/);
+  await page.locator('nav a[href="#services"]').click();
+  await expect(page.locator('section#services')).toHaveClass(/\bon\b/);
   await expect(page.locator('section#pages')).not.toHaveClass(/\bon\b/);
   await page.locator('nav a[href="#pages"]').click();
   await expect(page.locator('section#pages')).toHaveClass(/\bon\b/);

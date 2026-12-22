@@ -34,7 +34,7 @@ test('the live preview shows the picture uploaded for a key, and the emoji for a
     document.getElementById('json').value = JSON.stringify(cfg);
     document.getElementById('applyJson').click();
   });
-  await page.locator('#stageSeg button', { hasText: 'Live preview' }).click();
+  await page.locator('#stageSeg button', { hasText: 'Try' }).click();
   const preview = page.frameLocator('#previewBox iframe');
   const keys = preview.locator('[data-id="keys"] .w-button .key');
   await expect(keys).toHaveCount(2);
@@ -69,8 +69,8 @@ test('the live preview asks again for the key pictures after the agent failed to
     document.getElementById('json').value = JSON.stringify(cfg);
     document.getElementById('applyJson').click();
   });
-  const live = page.locator('#stageSeg button', { hasText: 'Live preview' });
-  const layout = page.locator('#stageSeg button', { hasText: 'Layout' });
+  const live = page.locator('#stageSeg button', { hasText: 'Try' });
+  const layout = page.locator('#stageSeg button', { hasText: 'Edit' });
   await live.click();
   const key = page.frameLocator('#previewBox iframe').locator('[data-id="keys"] .w-button .key');
   await expect(key).toHaveCount(1);

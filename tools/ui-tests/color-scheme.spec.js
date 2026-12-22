@@ -6,7 +6,7 @@ const DARK = 'rgb(12, 14, 18)';
 
 async function open(page, scheme, saved) {
   await page.emulateMedia({ colorScheme: scheme });
-  await page.goto('/settings/');
+  await page.goto('/settings/#dashboard');
   await page.evaluate((saved) => { if (saved) localStorage.setItem('pb-color-scheme', saved); else localStorage.removeItem('pb-color-scheme'); }, saved);
   await page.reload();
   await page.waitForFunction(() => typeof cfg === 'object' && cfg);

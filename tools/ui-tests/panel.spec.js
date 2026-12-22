@@ -592,9 +592,9 @@ test('the settings page loads and its sections open', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/settings/#pages');
   await expect(page.locator('#pageTabs .ptab')).not.toHaveCount(0);
-  for (const section of ['Shortcuts', 'Rules', 'Webhooks', 'General', 'Advanced', 'Pages']) {
-    await page.locator('#nav a', { hasText: section }).click();
-    await expect(page.locator('section.on h2')).toHaveText(section);
+  for (const [menu, title] of [['Services', 'Services'], ['Automations', 'Rules'], ['Settings', 'Theme and language'], ['Home', 'Home']]) {
+    await page.locator('#menuList a', { hasText: menu }).click();
+    await expect(page.locator('section.on h2').first()).toHaveText(title);
   }
   expect(errors).toEqual([]);
 });
@@ -649,7 +649,7 @@ test('the live preview in the layout editor runs the real panel', async ({ page 
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/settings/#pages');
   await expect(page.locator('#pageTabs .ptab')).not.toHaveCount(0);
-  await page.locator('#stageSeg button', { hasText: 'Live preview' }).click();
+  await page.locator('#stageSeg button', { hasText: 'Try' }).click();
   const preview = page.frameLocator('#previewBox iframe');
   await expect(preview.locator('.w').first()).toBeVisible();
   // picking another page in the editor moves the preview there
@@ -682,6 +682,7 @@ test('the live preview does not enter unreachable night mode', async ({ page }) 
 test('rule options and page switching settings are there', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/settings/#rules');
+  await page.locator('#ruleTemplates > summary').click();
   await page.locator('#rulePresets button', { hasText: 'Review requested' }).click();
   const rule = page.locator('#ruleList .rule').last();
   await expect(rule.locator('.ropts')).toHaveAttribute('open', '');
@@ -697,6 +698,7 @@ test('rule options and page switching settings are there', async ({ page }) => {
 test('rules can be added from the examples', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/settings/#rules');
+  await page.locator('#ruleTemplates > summary').click();
   await expect(page.locator('#rulePresets button').first()).toBeVisible();
   const before = await page.locator('#ruleList .rule').count();
   await page.locator('#rulePresets button').first().click();

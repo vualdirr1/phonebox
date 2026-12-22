@@ -111,6 +111,7 @@ test('the Pages editor finds the microphone by searching for mute only', async (
   await expect(entry).toContainText('Mute only');
   await expect(entry.locator('.pal-ico svg[data-icon="mic"] path')).toBeVisible();
   await entry.click();
+  await page.locator('#canvas .wb.sel').click(); // the list stays open while widgets are added: a click opens the options
   const layout = page.locator('#inspector select').filter({ has: page.locator('option[value="mute"]') });
   await expect(layout).toHaveValue('classic');
   await layout.selectOption({ label: 'Mute only' });

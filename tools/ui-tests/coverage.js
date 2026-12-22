@@ -69,7 +69,8 @@ async function stopCoverage(page) {
   const entries = await page.coverage.stopJSCoverage();
   for (const entry of entries) {
     const source = sourceFor(entry.url);
-    if (!source) continue;
+    // a preview frame can go away before its script is read: there is nothing to count then
+    if (!source || entry.source === undefined) continue;
     if (!files.has(source)) files.set(source, { executable: new Set(), hits: new Set() });
     const acc = files.get(source);
     const { executable, hits } = linesOf(entry);

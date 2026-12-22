@@ -511,9 +511,10 @@ test('page export and import keep both arrangements and the preview works withou
   await sidebar.getByText('Games', { exact: true }).last().click();
   const preview = page.frameLocator('#previewBox iframe').locator('.page').filter({ hasText: /Library|Shortcuts/ });
   await page.locator('#stageSeg [data-v="live"]').click();
-  await expect(preview.last().locator('.w-note')).toHaveText('Shortcuts');
+  // the preview is already open: it draws each change a moment later
+  await expect.poll(() => preview.last().locator('.w-note').allTextContents()).toEqual(['Shortcuts']);
   await page.locator('#screenSeg [data-screen="phone"]').click();
-  await expect(preview.last().locator('.w-note')).toHaveText('Library');
+  await expect.poll(() => preview.last().locator('.w-note').allTextContents()).toEqual(['Library']);
 });
 
 test('a widget that fits only the page\'s own upright layout goes there and is left off landscape (#1939)', async ({ page }) => {
@@ -528,6 +529,7 @@ test('a widget that fits only the page\'s own upright layout goes there and is l
   expect(added.landscapeHidden).toBe(true);
   expect(added.upright.y + added.upright.h).toBeLessThanOrEqual(4);
   // a copy of it stays upright-only too
+  await page.locator('#canvas .wb.sel').click(); // the list stays open while widgets are added: a click opens the options
   await page.getByRole('button', { name: 'Duplicate' }).click();
   expect(await page.evaluate(() => cfg.pages[0].widgets.length)).toBe(4);
   expect(await page.evaluate(() => cfg.pages[0].widgets.at(-1).landscapeHidden)).toBe(true);
@@ -537,6 +539,7 @@ test('a widget that fits only the page\'s own upright layout goes there and is l
   await expect(page.locator('#uprightOff')).toContainText('Not on the landscape screen');
 
   // in the landscape editor a full page still refuses it
+  await page.locator('#inspectorClose').click();
   await page.locator('#palette .pal').first().click();
   await expect(page.locator('#toast')).toContainText('No free space');
   expect(await page.evaluate(() => cfg.pages[0].widgets.length)).toBe(4);

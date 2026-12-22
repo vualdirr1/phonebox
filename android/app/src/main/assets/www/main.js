@@ -6125,6 +6125,8 @@ if (PREVIEW) {
     const shown = (p) => p.enabled !== false && Array.isArray(p.widgets);
     const i = sel && shown(sel) ? orderPages(list.filter(shown)).pages.indexOf(sel) : -1;
     if (i >= 0 && i !== curPage) goPage(i, true);
+    // the editor lays its grid over this page's (Settings › Screen, Edit)
+    window.parent.postMessage({ type: 'phonebox-preview-drawn' }, location.origin);
   });
   window.parent.postMessage({ type: 'phonebox-preview-ready' }, location.origin);
 }

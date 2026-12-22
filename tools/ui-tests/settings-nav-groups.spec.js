@@ -1,9 +1,7 @@
-// The Settings header and its navigation groups: the two header pickers carry visible captions, the header keeps
-// Save in reach and the unsaved state in words on a narrow window, and the navigation groups are real buttons whose
-// open state is remembered per group and survives a reload, a corrupt stored value, and a filter.
+// The Settings header and its menus: the theme and language pickers carry visible captions, the header keeps Save in
+// reach and the unsaved state in words on a narrow window, and the menu says which part of the page is open.
 const { test, expect } = require('@playwright/test');
 
-const STORE = 'pb-settings-index-collapsed';
 // The OLED switch lives in its own card, which shows only when its setting is the one open.
 async function openOled(page) {
   await page.goto('/settings/#s/device/display');
@@ -11,15 +9,10 @@ async function openOled(page) {
   await page.goto('/settings/#s/device/' + slug);
   await expect(page.locator('[data-bind="display.pixelShift"]')).toBeVisible();
 }
-const toggle = (page, id) => page.locator(`#idx-toggle-${id}`);
-const stored = (page) => page.evaluate((key) => localStorage.getItem(key), STORE);
 
 test.describe('header on a desktop window', () => {
   test('each picker has a visible caption and an accessible name', async ({ page }) => {
-    await page.goto('/settings/');
-    await expect(page.locator('#hdr .hdr-field')).toHaveCount(2);
-    await expect(page.locator('#hdr .hdr-field').nth(0)).toContainText('Theme');
-    await expect(page.locator('#hdr .hdr-field').nth(1)).toContainText('Language');
+    await page.goto('/settings/#dashboard');
     await expect(page.getByRole('combobox', { name: 'Theme', exact: true })).toHaveId('themeSel');
     await expect(page.getByRole('combobox', { name: 'Language', exact: true })).toHaveId('langSel');
   });
@@ -65,7 +58,7 @@ test.describe('header on a 390px phone', () => {
   }, id);
 
   test('the theme and language pickers show their longest option in full', async ({ page }) => {
-    await page.goto('/settings/');
+    await page.goto('/settings/#dashboard');
     for (const id of ['themeSel', 'langSel']) {
       const { need, have } = await pickerFits(page, id);
       expect(have, id).toBeGreaterThanOrEqual(need);
@@ -74,7 +67,7 @@ test.describe('header on a 390px phone', () => {
 
   for (const lang of ['de', 'ar']) {
     test(`the header holds the ${lang} interface at 390px without clipping or a sideways scroll`, async ({ page }) => {
-      await page.goto('/settings/');
+      await page.goto('/settings/#dashboard');
       await page.locator('#langSel').selectOption(lang);
       await expect(page.locator('#langSel')).toHaveValue(lang);
       const widths = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
@@ -115,11 +108,11 @@ test.describe('in-page jumps on a 390px phone', () => {
   });
 
   test('a navigation link to a section lands the section below the header', async ({ page }) => {
-    await page.goto('/settings/#pages');
+    await page.goto('/settings/#rules');
     // read down the page first: the jump is only visible when its target is above the window
     await page.evaluate(() => window.scrollTo(0, 1500));
     // a DOM click, so the link is not scrolled back into view before the jump
-    await page.evaluate(() => document.querySelector('#nav a[href="#shortcuts"]').click());
+    await page.evaluate(() => document.querySelector('#autoTabs a[href="#shortcuts"]').click());
     await page.waitForTimeout(400);
     await expect(page.locator('#shortcuts')).toBeVisible();
     await belowHeader(page, '#shortcuts h2');
@@ -132,15 +125,15 @@ test.describe('section links and new tabs', () => {
   // a Ctrl, Shift or middle click asks the browser for a new tab or window: this tab must not change section
   for (const [name, opts] of [['Ctrl+click', { modifiers: ['Control'] }], ['Shift+click', { modifiers: ['Shift'] }], ['middle click', { button: 'middle' }]]) {
     test(`${name} on a section link leaves this tab on its section`, async ({ page }) => {
-      await page.goto('/settings/#pages');
-      const link = page.locator('#nav a[href="#shortcuts"]');
+      await page.goto('/settings/#rules');
+      const link = page.locator('#autoTabs a[href="#shortcuts"]');
       const [popup] = await Promise.all([
         page.context().waitForEvent('page', { timeout: 3000 }).catch(() => null),
         link.click(opts),
       ]);
       if (popup) await popup.close();
-      await expect(page).toHaveURL(/#pages$/);
-      await expect(page.locator('#pages')).toHaveClass(/\bon\b/);
+      await expect(page).toHaveURL(/#rules$/);
+      await expect(page.locator('#rules')).toHaveClass(/\bon\b/);
       await expect(page.locator('#shortcuts')).not.toHaveClass(/\bon\b/);
     });
   }
@@ -148,72 +141,49 @@ test.describe('section links and new tabs', () => {
 
 test.describe('section links keep Back working', () => {
   test('Back returns to the section that was open', async ({ page }) => {
-    await page.goto('/settings/#pages');
-    await page.evaluate(() => document.querySelector('#nav a[href="#shortcuts"]').click());
+    await page.goto('/settings/#rules');
+    await page.evaluate(() => document.querySelector('#autoTabs a[href="#shortcuts"]').click());
     await expect(page.locator('#shortcuts')).toHaveClass(/\bon\b/);
     await page.goBack();
-    await expect(page).toHaveURL(/#pages$/);
-    await expect(page.locator('#pages')).toHaveClass(/\bon\b/);
+    await expect(page).toHaveURL(/#rules$/);
+    await expect(page.locator('#rules')).toHaveClass(/\bon\b/);
   });
 });
 
-test.describe('navigation groups', () => {
-  test('a group heading is a button that says whether it is open', async ({ page }) => {
-    await page.goto('/settings/#s/device/display');
-    const connections = toggle(page, 'connections');
-    await expect(connections).toHaveJSProperty('tagName', 'BUTTON');
-    await expect(connections).toHaveAttribute('aria-controls', 'idx-links-connections');
-    await expect(connections).toHaveAttribute('aria-expanded', 'true');
-    await connections.press('Enter');
-    await expect(connections).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.locator('#idx-links-connections')).toBeHidden();
-    await connections.press(' ');
-    await expect(connections).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.locator('#idx-links-connections')).toBeVisible();
+test.describe('the menu', () => {
+  const MENU = [
+    ['Home', '#home', '#home'], ['Screen', '#pages', '#pages'], ['Services', '#services', '#services'], ['Automations', '#rules', '#rules'],
+    ['Control Deck', '#s/system/control/perms', '#general'], ['Phone', '#s/system/phones', '#general'], ['Settings', '#dashboard', '#dashboard'],
+  ];
+  test('every entry opens its part and is the one marked', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/settings/');
+    await expect(page.locator('#menuList a .nm')).toHaveText(MENU.map((m) => m[0]));
+    for (const [name, href, section] of MENU) {
+      await page.locator('#menuList a', { hasText: name }).click();
+      expect(new URL(page.url()).hash, name).toBe(href);
+      await expect(page.locator(section)).toHaveClass(/\bon\b/);
+      await expect(page.locator('section.on')).toHaveCount(1);
+      await expect(page.locator('#menuList a[aria-current="page"] .nm')).toHaveText(name);
+      // only the parts with many settings of their own keep a list beside them
+      await expect(page.locator('#nav')).toBeVisible({ visible: ['Control Deck', 'Phone', 'Settings'].includes(name) });
+    }
   });
 
-  test('a closed group stays closed after a reload and is stored per group', async ({ page }) => {
-    await page.goto('/settings/#s/device/display');
-    await toggle(page, 'connections').click();
-    expect(JSON.parse(await stored(page))).toContain('connections');
-    await page.reload();
-    await expect(toggle(page, 'connections')).toHaveAttribute('aria-expanded', 'false');
-    await expect(toggle(page, 'system')).toHaveAttribute('aria-expanded', 'true');
+  test('a setting opened by its address marks the menu it belongs to', async ({ page }) => {
+    for (const [hash, name] of [['#s/connections/mqtt', 'Services'], ['#s/ai/quotas', 'Services'], ['#s/device/night', 'Phone'], ['#shortcuts', 'Automations'], ['#webhooks', 'Automations'], ['#advanced', 'Settings'], ['#s/system/control/media', 'Control Deck']]) {
+      await page.goto('/settings/' + hash);
+      await expect(page.locator('#menuList a[aria-current="page"] .nm'), hash).toHaveText(name);
+    }
   });
 
-  test('a corrupt stored value does not stop the index from loading', async ({ page }) => {
-    const errors = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto('/settings/#s/device/display');
-    await page.evaluate((key) => localStorage.setItem(key, '{not json'), STORE);
-    await page.reload();
-    await expect(toggle(page, 'connections')).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.locator('#nav a[data-slug="display"]')).toBeVisible();
-    expect(errors).toEqual([]);
-  });
-
-  test('the group holding the open setting opens by itself', async ({ page }) => {
-    await page.goto('/settings/#s/device/display');
-    await toggle(page, 'connections').click();
-    await page.goto('/settings/#s/connections/mqtt');
-    await expect(toggle(page, 'connections')).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.locator('#nav a[data-slug="mqtt"]')).toHaveAttribute('aria-current', 'page');
-  });
-
-  test('a filter shows matches in closed groups, and clearing it restores the closed state', async ({ page }) => {
-    await page.goto('/settings/#s/device/display');
-    await toggle(page, 'connections').click();
-    const before = await stored(page);
-    expect(JSON.parse(before)).toContain('connections');
-    const filter = page.locator('#idxFilter');
-    await filter.fill('mqtt');
-    await expect(page.locator('#nav a[data-slug="mqtt"]')).toBeVisible();
-    await expect(toggle(page, 'connections')).toHaveAttribute('aria-expanded', 'true');
-    await expect(toggle(page, 'connections')).toBeDisabled();
-    expect(await stored(page)).toBe(before);
-    await filter.fill('');
-    await expect(toggle(page, 'connections')).toHaveAttribute('aria-expanded', 'false');
-    await expect(toggle(page, 'connections')).toBeEnabled();
-    expect(await stored(page)).toBe(before);
+  test('Rules, Shortcuts and Webhooks are tabs of Automations', async ({ page }) => {
+    await page.goto('/settings/#rules');
+    await expect(page.locator('#autoTabs a')).toHaveText(['Rules', 'Shortcuts', 'Webhooks']);
+    await page.locator('#autoTabs a', { hasText: 'Shortcuts' }).click();
+    await expect(page.locator('#shortcuts')).toHaveClass(/\bon\b/);
+    await expect(page.locator('#autoTabs a[aria-current="page"]')).toHaveText('Shortcuts');
+    await page.goto('/settings/#pages');
+    await expect(page.locator('#autoTabs')).toBeHidden();
   });
 });

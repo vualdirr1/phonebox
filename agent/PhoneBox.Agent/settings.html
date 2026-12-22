@@ -106,8 +106,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 .switch input:checked + span::after { left: 21px; }
 
 /* pages: layout editor */
-.pages-layout { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 16px; align-items: start; }
-#pageTabs { position: sticky; top: 76px; display: flex; flex-direction: column; gap: 4px; }
+#pageTabs { display: flex; flex-direction: column; gap: 4px; }
 /* the tabs scroll in their own box (33 pages are 1,500 px), so New page, Export and Import stay in reach */
 .ptab-list { position: relative; display: flex; flex-direction: column; gap: 4px; max-height: calc(100vh - 220px); min-height: 132px; overflow-y: auto; overscroll-behavior: contain; padding: 3px; margin: -3px; }
 .ptab { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-2); border-radius: var(--r-md); cursor: pointer; border: 1px solid transparent; user-select: none; }
@@ -143,7 +142,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
 .seg button { border: 0; background: var(--panel); padding: var(--sp-1) var(--sp-3); cursor: pointer; font: inherit; font-size: var(--fs-md); color: var(--text); }
 .seg button.on { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
-#pageEditor.live .layout-hint { display: none; }
+#pageEditor.live .layout-hint { display: none !important; }
 .preview { position: relative; aspect-ratio: 780 / 360; overflow: hidden; border-radius: 10px; background: #000; }
 .preview iframe { position: absolute; left: 0; top: 0; width: 780px; height: 360px; border: 0; transform-origin: 0 0; }
 .phone { width: 100%; max-width: 860px; padding: 14px 18px; border-radius: 28px; background: #06080b; border: 1px solid #22262e; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
@@ -293,9 +292,7 @@ table.items { width: 100%; border-collapse: collapse; font-size: 13px; }
 .tbl-scroll { max-width: 100%; overflow-x: auto; }
 table.items td { border-top: 1px solid var(--line); padding: 6px 8px; vertical-align: middle; }
 table.items td.val { font-family: Consolas, monospace; font-size: 12px; max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 1100px) {
-  .pages-layout, .ed-cols { grid-template-columns: 1fr; } #pageTabs { position: static; } .ptab-list { max-height: 40vh; }
-}
+@media (max-width: 1100px) { .ed-cols { grid-template-columns: 1fr; } .ptab-list { max-height: 40vh; } }
 
 /* rules */
 .rule { display: grid; gap: 10px; }
@@ -513,8 +510,6 @@ dd { margin: 0; word-break: break-all; }
 .dirty { display: none; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); white-space: nowrap; }
 .is-dirty .dirty { display: inline-flex; animation: pb-in .18s var(--ease) backwards; }
 /* the text stays on narrow windows too: a colour dot alone does not say there are unsaved changes */
-.hdr-field { display: inline-flex; align-items: center; gap: var(--sp-1); font-size: var(--fs-sm); color: var(--muted); min-width: 0; }
-.hdr-sel { padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font-size: 12.5px; max-width: 160px; min-width: 0; }
 .split { position: relative; display: inline-flex; }
 .split #openPhonePick { padding-inline: 8px; margin-inline-start: -1px; border-start-start-radius: 0; border-end-start-radius: 0; }
 .split:has(#openPhonePick:not([hidden])) #openPhone { border-start-end-radius: 0; border-end-end-radius: 0; }
@@ -601,69 +596,30 @@ summary:focus-visible { outline-offset: 0; border-radius: var(--r-sm); }
   background: var(--accent); color: var(--accent-ink); }
 .toast.err::before { content: "!"; background: #fff; color: var(--danger); }
 
-/* nav icons: Lucide, as masks so they take the text colour */
-nav a[href="#pages"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Crect%20width='7'%20height='7'%20x='3'%20y='3'%20rx='1'/%3E%3Crect%20width='7'%20height='7'%20x='14'%20y='3'%20rx='1'/%3E%3Crect%20width='7'%20height='7'%20x='14'%20y='14'%20rx='1'/%3E%3Crect%20width='7'%20height='7'%20x='3'%20y='14'%20rx='1'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Crect%20width='7'%20height='7'%20x='3'%20y='3'%20rx='1'/%3E%3Crect%20width='7'%20height='7'%20x='14'%20y='3'%20rx='1'/%3E%3Crect%20width='7'%20height='7'%20x='14'%20y='14'%20rx='1'/%3E%3Crect%20width='7'%20height='7'%20x='3'%20y='14'%20rx='1'/%3E%3C/svg%3E"); }
-nav a[href="#shortcuts"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M10%208h.01M12%2012h.01M14%208h.01M16%2012h.01M18%208h.01M6%208h.01M7%2016h10M8%2012h.01'/%3E%3Crect%20width='20'%20height='16'%20x='2'%20y='4'%20rx='2'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M10%208h.01M12%2012h.01M14%208h.01M16%2012h.01M18%208h.01M6%208h.01M7%2016h10M8%2012h.01'/%3E%3Crect%20width='20'%20height='16'%20x='2'%20y='4'%20rx='2'/%3E%3C/svg%3E"); }
-nav a[href="#rules"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpolygon%20points='13%202%203%2014%2012%2014%2011%2022%2021%2010%2012%2010%2013%202'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpolygon%20points='13%202%203%2014%2012%2014%2011%2022%2021%2010%2012%2010%2013%202'/%3E%3C/svg%3E"); }
-nav a[href="#webhooks"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M9%2017H7A5%205%200%200%201%207%207h2'/%3E%3Cpath%20d='M15%207h2a5%205%200%201%201%200%2010h-2'/%3E%3Cline%20x1='8'%20x2='16'%20y1='12'%20y2='12'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M9%2017H7A5%205%200%200%201%207%207h2'/%3E%3Cpath%20d='M15%207h2a5%205%200%201%201%200%2010h-2'/%3E%3Cline%20x1='8'%20x2='16'%20y1='12'%20y2='12'/%3E%3C/svg%3E"); }
-nav a[href="#general"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cline%20x1='21'%20x2='14'%20y1='4'%20y2='4'/%3E%3Cline%20x1='10'%20x2='3'%20y1='4'%20y2='4'/%3E%3Cline%20x1='21'%20x2='12'%20y1='12'%20y2='12'/%3E%3Cline%20x1='8'%20x2='3'%20y1='12'%20y2='12'/%3E%3Cline%20x1='21'%20x2='16'%20y1='20'%20y2='20'/%3E%3Cline%20x1='12'%20x2='3'%20y1='20'%20y2='20'/%3E%3Cline%20x1='14'%20x2='14'%20y1='2'%20y2='6'/%3E%3Cline%20x1='8'%20x2='8'%20y1='10'%20y2='14'/%3E%3Cline%20x1='16'%20x2='16'%20y1='18'%20y2='22'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cline%20x1='21'%20x2='14'%20y1='4'%20y2='4'/%3E%3Cline%20x1='10'%20x2='3'%20y1='4'%20y2='4'/%3E%3Cline%20x1='21'%20x2='12'%20y1='12'%20y2='12'/%3E%3Cline%20x1='8'%20x2='3'%20y1='12'%20y2='12'/%3E%3Cline%20x1='21'%20x2='16'%20y1='20'%20y2='20'/%3E%3Cline%20x1='12'%20x2='3'%20y1='20'%20y2='20'/%3E%3Cline%20x1='14'%20x2='14'%20y1='2'%20y2='6'/%3E%3Cline%20x1='8'%20x2='8'%20y1='10'%20y2='14'/%3E%3Cline%20x1='16'%20x2='16'%20y1='18'%20y2='22'/%3E%3C/svg%3E"); }
-nav a[href="#advanced"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpolyline%20points='4%2017%2010%2011%204%205'/%3E%3Cline%20x1='12'%20x2='20'%20y1='19'%20y2='19'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpolyline%20points='4%2017%2010%2011%204%205'/%3E%3Cline%20x1='12'%20x2='20'%20y1='19'%20y2='19'/%3E%3C/svg%3E"); }
-nav a[href="#guide"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='m3%2017%202%202%204-4'/%3E%3Cpath%20d='m3%207%202%202%204-4'/%3E%3Cpath%20d='M13%206h8'/%3E%3Cpath%20d='M13%2012h8'/%3E%3Cpath%20d='M13%2018h8'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='m3%2017%202%202%204-4'/%3E%3Cpath%20d='m3%207%202%202%204-4'/%3E%3Cpath%20d='M13%206h8'/%3E%3Cpath%20d='M13%2012h8'/%3E%3Cpath%20d='M13%2018h8'/%3E%3C/svg%3E"); }
-
 /* ---------------------------------------------------------------- feel, round 2: clearer selection, calmer chrome */
 h2 { font-size: var(--fs-xl); font-weight: 700; letter-spacing: -.01em; margin-bottom: var(--sp-1); }
 nav { gap: var(--sp-1); }
 nav a { display: flex; align-items: center; gap: var(--sp-2); color: var(--muted); font-weight: 500; }
-nav a::before { content: ""; width: 18px; height: 18px; flex: none; background: currentColor; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
-/* a setting row is a name and a value: the icon box above belongs to the links back to the old sections only */
-nav a[href^="#s/"]::before { content: none; }
 nav a:hover { color: var(--text); }
 nav a.on { background: color-mix(in srgb, var(--accent) 13%, var(--panel)); border-color: color-mix(in srgb, var(--accent) 38%, var(--line)); color: var(--text); font-weight: 650; box-shadow: none; }
-nav a.on::before { color: var(--accent); }
 .ptab.on { background: color-mix(in srgb, var(--accent) 12%, var(--panel)); border-color: color-mix(in srgb, var(--accent) 38%, var(--line)); box-shadow: none; }
 .ptab.on .pt-num { color: var(--accent); font-weight: 700; }
 /* settings index: the whole list stays on screen while one setting is open */
-.layout { grid-template-columns: 288px minmax(0, 1fr); }
 /* the index is taller than the window: it scrolls inside its column, so opening a setting keeps the list where it was */
 /* the column starts under the sticky header and ends at the window's bottom edge; --hdr-h is the header's measured
    height, so a taller header on a touch screen pushes the list down instead of covering it */
 #nav { position: sticky; top: var(--hdr-h, 61px); align-self: start; max-height: calc(100vh - var(--hdr-h, 61px) - 24px); overflow-y: auto; overscroll-behavior: contain; }
-.idx-filter { position: relative; margin-bottom: 12px; }
-.idx-filter input { width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-2); padding-inline-start: 30px; font-size: var(--fs-md); }
-.idx-filter input:focus { border-color: var(--accent); }
-.idx-filter .ico { position: absolute; inset-inline-start: 9px; top: 8px; width: 14px; height: 14px; color: var(--muted); }
-.idx-group { margin-bottom: 12px; }
-.idx-title, .idx-sub { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: var(--sp-2); min-height: 28px;
-  border: 0; border-radius: var(--r-md); background: transparent; text-align: start; font: inherit; font-size: var(--fs-xs); letter-spacing: .07em;
-  text-transform: uppercase; color: var(--muted); font-weight: 700; padding: var(--sp-1) var(--sp-2); cursor: pointer; }
-.idx-title:hover:not(:disabled), .idx-sub:hover:not(:disabled) { background: var(--panel-2); color: var(--text); }
-.idx-title:disabled, .idx-sub:disabled { cursor: default; opacity: 1; }
-@media (pointer: coarse) { .idx-title, .idx-sub { min-height: 44px; } }
-.idx-title::after, .idx-sub::after { content: ''; width: 6px; height: 6px; margin-inline-end: 3px; flex: none;
-  border-right: 1.5px solid; border-bottom: 1.5px solid; transform: rotate(45deg); }
-.idx-title[aria-expanded="false"]::after, .idx-sub[aria-expanded="false"]::after { transform: rotate(-45deg); }
-[dir="rtl"] .idx-title[aria-expanded="false"]::after, [dir="rtl"] .idx-sub[aria-expanded="false"]::after { transform: rotate(135deg); }
-.idx-links[hidden] { display: none; }
+.idx-group { display: flex; flex-direction: column; gap: 2px; }
 .idx-group a { display: flex; align-items: center; gap: 8px; padding: 5px 10px; font-size: 13px; }
 .idx-group a .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .idx-group a .st { flex: none; font-size: 11px; color: var(--muted); max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .idx-group a .st.warn { color: var(--warn); }
-.idx-group a[hidden], .idx-group[hidden], .idx-rest[hidden], .idx-rest a[hidden] { display: none; }
 /* focus mode hides through a class, never the hidden attribute: loadInfo() already uses that attribute per system */
 .card.solo-off { display: none; }
 /* the breadcrumb names the area and the setting, so the section's own title and intro would only repeat it */
 body.solo #general > h2, body.solo #general > .lead { display: none; }
-.idx-rest { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
-.idx-rest a { display: flex; padding: 5px 10px; font-size: 13px; border-radius: 8px; color: var(--text); text-decoration: none; }
-.idx-rest a:hover { background: var(--panel-2); }
-.idx-rest a.on { background: color-mix(in srgb, var(--accent) 13%, var(--panel)); font-weight: 650; }
-#idxEmpty { color: var(--muted); font-size: 12.5px; padding: 2px 10px 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-#idxEmpty[hidden] { display: none; }
 /* a card this system does not have takes its row with it, so the list offers only what opens here */
 #nav a.idx-off { display: none; }
-#crumb { color: var(--muted); font-size: 12.5px; margin: 0 0 6px; }
-#crumb[hidden] { display: none; }
-#crumb b { color: var(--text); font-weight: 600; }
 .card { padding: var(--sp-4) var(--sp-5); border-radius: var(--r-lg); }
 .card h3 { font-size: var(--fs-lg); margin-bottom: var(--sp-3); }
 
@@ -704,13 +660,10 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
 @media (max-width: 800px) {
   nav a { flex: none; min-height: 44px; display: flex; align-items: center; white-space: nowrap; }
   header { flex-wrap: wrap; padding: 10px 16px; gap: 10px; }
-  .hdr-field { flex: 1 1 140px; } /* the two pickers share a row; Open on phone, Revert and Save take the next */
-  .hdr-sel { flex: 1; width: 100%; max-width: none; }
   #openPhoneSplit { margin-left: auto; } /* wrapped to a new row, its menu would open past the left edge */
   input, select, textarea { font-size: 16px; } /* below 16px iOS zooms the page on focus */
 }
-/* on a phone each picker takes a row of its own: two side by side clipped "Follow system" and longer languages */
-@media (max-width: 600px) { .hdr-field, .dirty { flex: 1 1 100%; } header .btn { padding-inline: var(--sp-2); } } /* the unsaved text gets a row when it shows, so Save keeps the buttons' row */
+@media (max-width: 600px) { .dirty { flex: 1 1 100%; } header .btn { padding-inline: var(--sp-2); } } /* the unsaved text gets a row when it shows, so Save keeps the buttons' row */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
   .toast { transform: translate(-50%, 0); }
@@ -780,23 +733,192 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
 .usb-banner span { flex: 1 1 260px; overflow-wrap: anywhere; }
 .usb-untrusted-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
 .usb-untrusted-row b { flex: 1 1 220px; overflow-wrap: anywhere; font-weight: 600; }
+/* ---------------------------------------------------------------- the dashboard's frame: menu, header, views */
+.app { display: grid; grid-template-columns: 208px minmax(0, 1fr); align-items: start; }
+.shell { min-width: 0; }
+header { background: var(--panel); backdrop-filter: none; min-height: 61px; }
+#menu { position: sticky; top: 0; height: 100vh; max-height: none; overflow-y: auto; gap: var(--sp-1); padding: 14px 10px; background: var(--panel); border-inline-end: 1px solid var(--line); }
+#menu a::before, #autoTabs a::before { content: none; }
+#menu .brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 14px; border: 0; background: none; color: var(--text); }
+#menu .brand img { width: 28px; height: 28px; }
+#menu .brand h1 { font-size: var(--fs-lg); margin: 0; font-weight: 650; }
+#menu .brand .ver { color: var(--muted); font-size: var(--fs-sm); font-weight: 400; }
+#menuList { display: flex; flex-direction: column; gap: 2px; }
+#menuList a { min-height: 40px; gap: 10px; font-weight: 600; border-color: transparent; }
+#menuList a:hover { background: var(--panel-2); }
+#menuList a.on { background: color-mix(in srgb, var(--accent) 14%, var(--panel)); color: var(--text); }
+#menuList svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#menuList a.on svg { color: var(--accent); }
+#menuList .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.menu-n { min-width: 20px; padding: 1px 6px; border-radius: var(--r-pill); background: #f59e0b; color: #241600; font-size: var(--fs-sm); font-weight: 700; text-align: center; }
+.layout, .layout.with-nav { max-width: none; margin: 0; }
+.layout { grid-template-columns: minmax(0, 1fr); }
+.layout.with-nav { grid-template-columns: 232px minmax(0, 1fr); }
+.layout:not(.with-nav) > #nav { display: none; }
+main { min-width: 0; }
+main > section:not(#pages):not(#services):not(#home) { max-width: 1040px; }
+#services, #home { max-width: 1240px; }
+.idx-group a { min-height: 36px; font-size: var(--fs-body); }
+#crumb { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: var(--fs-lg); margin: 0 0 var(--sp-3); }
+#crumb a { color: var(--muted); text-decoration: none; }
+#crumb a:hover { color: var(--text); text-decoration: underline; }
+#crumb b { font-size: 20px; font-weight: 700; }
+.part-off { display: none !important; }
+
+/* tabs of Automations */
+#autoTabs { position: static; flex-direction: row; flex-wrap: wrap; gap: var(--sp-1); margin: 0 0 var(--sp-4); border-bottom: 1px solid var(--line); overflow: visible; max-height: none; }
+#autoTabs a { min-height: 40px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; font-weight: 600; }
+#autoTabs a.on { border-bottom-color: var(--accent); }
+
+/* the search over everything */
+#hdr { flex-wrap: wrap; } /* long words (German, French) need a second line in a narrow window */
+.gs { position: relative; flex: 100 1 160px; max-width: 440px; } /* gives up its room before the header takes a second line */
+.gs input { width: 100%; height: var(--ctl-h); padding-inline-start: 32px; }
+.gs > .ico { position: absolute; inset-inline-start: 10px; top: 11px; width: 14px; height: 14px; color: var(--muted); pointer-events: none; }
+.gs-list { position: absolute; top: calc(100% + 6px); inset-inline: 0; z-index: 30; min-width: min(340px, 86vw); max-height: min(440px, 70vh); overflow-y: auto; padding: 6px; background: var(--panel);
+  border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-pop); }
+.gs-list [role=option] { display: flex; align-items: baseline; gap: 10px; padding: 8px 10px; border-radius: var(--r-sm); cursor: pointer; }
+.gs-list [role=option] span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.gs-list [role=option] small { flex: 0 1 auto; max-width: 45%; color: var(--muted); }
+.gs-list [aria-selected=true], .gs-list [role=option]:hover { background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+.gs-list p { margin: 8px 10px; color: var(--muted); }
+.gs-hit { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: var(--r-sm); }
+
+/* services: a card per source of data */
+.svc-filter { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin: 0 0 var(--sp-4); }
+.svc-group h3 { margin: 0 0 var(--sp-2); font-size: var(--fs-body); }
+.svc-group { margin-bottom: var(--sp-5); }
+.svc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: var(--sp-3); }
+.svc { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 2px 10px; align-content: start; padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg);
+  box-shadow: var(--shadow); color: var(--text); text-decoration: none; }
+.svc:hover { border-color: var(--accent); }
+.svc.idx-off { display: none; }
+.svc-ico { grid-row: 1 / span 2; font-size: 22px; line-height: 1.2; }
+.svc-ico svg, .svc-ico img { width: 1em; height: 1em; }
+.svc .nm { font-weight: 650; }
+.svc .st { color: var(--muted); font-size: var(--fs-sm); }
+.svc .st.ok { color: var(--ok); }
+.svc .st.warn { color: var(--warn); font-weight: 600; }
+.svc .svc-w { grid-column: 1 / -1; margin-top: 6px; color: var(--muted); font-size: var(--fs-sm); }
+#svcWidgets { max-width: 1040px; }
+#svcWidgets h3 { font-size: var(--fs-body); margin: var(--sp-2) 0; }
+.svc-alert { max-width: 1040px; margin: 0 0 var(--sp-3); padding: 10px 14px; border: 1px solid var(--warn); border-radius: var(--r-md); overflow-wrap: anywhere; }
+
+/* home */
+.home-phone { display: flex; align-items: center; gap: 8px; margin: 0 0 var(--sp-4); color: var(--muted); }
+.home-fix { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); padding: 10px 0; border-bottom: 1px solid var(--line); }
+.home-fix:last-child { border-bottom: 0; }
+.home-fix > span { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.home-fix small { display: block; color: var(--muted); }
+.home-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: var(--sp-3); margin-bottom: var(--sp-5); }
+.home-tile { padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); color: var(--text); text-decoration: none; }
+.home-tile:hover { border-color: var(--accent); }
+.home-tile b { display: block; font-size: var(--fs-lg); }
+.home-tile span { color: var(--muted); }
+#home h3 { font-size: var(--fs-lg); margin: 0 0 var(--sp-2); }
+
+/* the screen editor: the phone in the middle, one side panel (page settings, the widget's options or the widget list) */
+#pageEditor { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3) var(--sp-5); align-items: start; }
+#pageEditor > * { min-width: 0; }
+#pages > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+#pages > .lead { margin-top: var(--sp-4); }
+.phone { position: relative; max-width: 900px; padding: 12px; border-radius: 26px; }
+#stage, #peHead, #pageTabs, #peRest > .layout-hint { width: 100%; max-width: 900px; margin-inline: auto; }
+#pageEditor.live #canvas { display: none; }
+#canvas { position: absolute; z-index: 1; left: 12px; top: 12px; width: calc(100% - 24px); height: calc(100% - 24px); aspect-ratio: auto; border-radius: 10px; }
+#canvas:not(.over) { background: #06080b; }
+/* over: the real panel shows this page and the grid lies exactly on its own (alignLiveCanvas), so the tiles are see-through */
+#canvas.over { border-radius: 0; } /* a rounded corner lets a drop through to the panel below */
+.canvas.over .cell { background: none; }
+.canvas.over .cell.drop-ok { background: color-mix(in srgb, var(--accent) 38%, transparent); }
+.canvas.over .cell.drop-no { background: color-mix(in srgb, var(--danger) 30%, transparent); }
+.canvas.over .wb { background: none; border-color: transparent; }
+.canvas.over .wb-in { visibility: hidden; }
+.canvas.over .wb .rz { opacity: 0; }
+.canvas.over .wb:hover { border-color: color-mix(in srgb, #2dd4bf 60%, transparent); }
+.canvas.over .wb.sel { border-color: #2dd4bf; box-shadow: 0 0 0 2px #2dd4bf; }
+.canvas.over .wb:active { background: rgba(45, 212, 191, .22); }
+.canvas .wb.sel .rz, .canvas.over .wb.sel .rz, .canvas.over .wb:hover .rz { opacity: 1; }
+#pageTabs { position: static; }
+#pageTabs > .btn { width: auto !important; }
+.ptab-list, #pageTabs .pt-subs { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: var(--sp-2); }
+.ptab-list { max-height: 300px; min-height: 0; }
+.pt-subs, .pt-fold { grid-column: 1 / -1; }
+.ptab, .ptab.sub { flex-wrap: wrap; gap: 4px; margin: 0; padding: 6px; background: var(--panel); border-color: var(--line); }
+.ptab .mini { flex: 1 0 100%; margin: 0; padding: 3px; gap: 1px; border-radius: 6px; pointer-events: none; }
+.ptab .mini span { font-size: 9px; border-radius: 2px; }
+.ptab .pt-num { width: auto; min-width: 10px; }
+.ptab .pt-ico { font-size: 13px; }
+.ptab .pt-name { font-size: 13px; }
+.ptab.off .mini { opacity: .4; }
+.insp-svc { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+.insp-svc a, .crumb-link { color: var(--accent); }
+.insp-size { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+.palette { grid-auto-rows: max-content; }
+@media (min-width: 1240px) {
+  #pageEditor { grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto auto auto auto auto 1fr; }
+  #pageEditor > * { grid-column: 1; }
+  #peHead, #peHead > .pe-card, #peRest, #peRest > .ed-cols { display: contents; }
+  .pe-bar { grid-column: 1; grid-row: 1; width: 100%; max-width: 900px; margin-inline: auto; }
+  #stage { grid-row: 2; }
+  #peRest > .layout-hint { grid-column: 1; grid-row: 3; margin-block: 0 !important; }
+  #pageTabs { grid-row: 4; }
+  #lhmHelp { grid-row: 5; }
+  #pageSettings, #inspector, #palCard { grid-column: 2; grid-row: 1 / -1; position: sticky; top: calc(var(--hdr-h, 61px) + 16px); max-height: calc(100vh - var(--hdr-h, 61px) - 40px); margin: 0;
+    overflow-y: auto; overscroll-behavior: contain; min-width: 0; }
+  #pageSettings { padding: var(--sp-4); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); }
+  #palCard { overflow: hidden; }
+  #palCard #palSearch { width: 100% !important; }
+  #palCard .pal-chips { max-height: 98px; overflow-y: auto; }
+  #pageEditor:not(.has-widget) #inspector, #pageEditor.has-widget #palCard,
+  #pageEditor.page-open #inspector, #pageEditor.page-open #palCard { display: none; }
+  #inspector .grid2 { grid-template-columns: 1fr; }
+}
+
+/* a rule is one row until it is opened */
+.rule > .line:first-child .rule-more .ico { transition: transform .2s var(--ease); }
+.rule.closed > :not(.line:first-child):not(.rsentence), .rule.closed .rule-act { display: none; }
+.rule:not(.closed) .rule-more .ico { transform: rotate(180deg); }
+.presets-box > summary { width: max-content; }
+@media (max-width: 800px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  #menu { position: static; height: auto; flex-direction: row; align-items: center; padding: 6px 12px; border-inline-end: 0; border-bottom: 1px solid var(--line); overflow-x: auto; overflow-y: hidden; }
+  #menu .brand { padding: 0 6px 0 0; } #menu .brand h1, #menu .brand .ver { display: none; }
+  #menuList { flex-direction: row; }
+  .layout.with-nav { grid-template-columns: minmax(0, 1fr); }
+  .gs { flex: 1 1 200px; max-width: none; }
+}
+.insp-svc .warn { color: var(--warn); font-weight: 600; }
+.card[tabindex="-1"]:focus-visible { outline: none; } /* focus is put on an opened setting for the reading order; its title says where you are */
+.pal-ico { flex: 0 0 28px; }
+.home-tiles { margin-top: var(--sp-3); }
+#homeFixes h3:only-child { margin: 0; }
+.rule-start { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--sp-2) var(--sp-4); }
+.rule-start .presets-box { flex: 1 1 240px; }
+.mini { color: #e8ecf1; }
+.pill { white-space: nowrap; }
+/* between a phone and a wide window the dot and the lit Save button say it: the words would push Save to a second line */
+@media (min-width: 801px) and (max-width: 1365px) {
+  #hdr .dirty span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 </style>
 </head>
 <body>
+<div class="app">
+<nav id="menu" aria-label="Settings" data-i18n-aria="s.idx.nav">
+  <a class="brand" href="#home"><img src="/favicon.ico" alt="" width="28" height="28"><h1>PhoneBox</h1><span class="ver" id="ver"></span></a>
+  <div id="menuList"></div>
+</nav>
+<div class="shell">
 <header id="hdr">
-  <img src="/favicon.ico" alt="" width="28" height="28">
-  <h1>PhoneBox</h1><span class="ver" id="ver"></span>
+  <div class="gs">
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input type="search" id="globalSearch" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="globalSearchList" autocomplete="off" spellcheck="false" placeholder="Search settings, services, widgets…" data-i18n-placeholder="s.db.search" aria-label="Search settings, services, widgets…" data-i18n-aria="s.db.search">
+    <div class="gs-list" id="globalSearchList" role="listbox" aria-label="Search settings, services, widgets…" data-i18n-aria="s.db.search" hidden></div>
+  </div>
   <span class="pill" id="phone"><i></i><span data-i18n="s.phoneStatus">Phone…</span></span>
   <button class="btn sm upd-top" id="updTop" hidden></button>
   <div class="spacer"></div>
-  <label class="hdr-field"><span data-i18n="s.display.theme">Theme</span>
-    <select id="themeSel" class="hdr-sel" data-i18n-title="s.display.theme" data-i18n-aria="s.display.theme" title="Theme" aria-label="Theme">
-      <option value="auto" data-i18n="lang.auto">Follow system</option>
-      <option value="light" data-i18n="s.colorScheme.light">Light</option>
-      <option value="dark" data-i18n="s.colorScheme.dark">Dark</option>
-    </select></label>
-  <label class="hdr-field"><span data-i18n="lang.label">Language</span>
-    <select id="langSel" class="hdr-sel" data-i18n-title="lang.label" data-i18n-aria="lang.label" title="Language" aria-label="Language"></select></label>
   <span class="dirty" role="status" data-i18n-title="s.unsavedChanges" title="Unsaved changes"><i class="dirty-dot"></i><span data-i18n="s.unsavedChanges">Unsaved changes</span></span>
   <button class="btn primary" id="restartBtn" hidden title="Wi-Fi settings change after a restart" data-i18n="s.restartApply" data-i18n-title="s.restartApplyTitle">Restart to apply</button>
   <span class="split" id="openPhoneSplit">
@@ -804,37 +926,56 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
     <button class="btn" id="openPhonePick" hidden aria-haspopup="true" aria-expanded="false" aria-controls="openPhoneMenu" data-i18n-title="s.openOnPhone.pick" data-i18n-aria="s.openOnPhone.pick" title="Choose phones" aria-label="Choose phones"></button>
     <div class="split-menu" id="openPhoneMenu" role="group" data-i18n-aria="s.openOnPhone.pick" aria-label="Choose phones" hidden></div>
   </span>
+  <button type="button" class="icon-btn" id="undo" disabled title="Undo" aria-label="Undo" data-i18n-title="s.tr.undo" data-i18n-aria="s.tr.undo"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+  <button type="button" class="icon-btn" id="redo" disabled title="Redo" aria-label="Redo" data-i18n-title="s.db.redo" data-i18n-aria="s.db.redo"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
   <button class="btn" id="revert" disabled data-i18n="s.revert">Revert</button>
   <button class="btn primary" id="save" disabled data-i18n="s.save">Save</button>
 </header>
 
 <div class="layout">
   <nav id="nav" aria-label="Settings" data-i18n-aria="s.idx.nav">
-    <div class="idx-filter">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input type="search" id="idxFilter" data-i18n-placeholder="s.idx.filter" data-i18n-title="s.idx.filter" placeholder="Filter settings" title="Filter settings">
-    </div>
     <div id="idxList"></div>
-    <p id="idxEmpty" hidden><span data-i18n="s.idx.empty">No setting matches</span><button class="btn sm" id="idxClear" data-i18n="s.idx.clear">Clear</button></p>
   </nav>
 
   <main>
     <div class="usb-banner" id="usbTrustBanner" role="alert" hidden><span id="usbTrustBannerText"></span>
       <button type="button" class="btn sm primary" id="usbTrustReview" data-i18n="s.conn.untrustedReview">Review</button></div>
     <p id="crumb" hidden></p>
+    <p class="svc-alert" id="svcAlert" role="status" hidden></p>
+    <nav id="autoTabs" aria-label="Automations" data-i18n-aria="s.db.automations" hidden></nav>
+    <section id="home">
+      <h2 data-i18n="s.db.home">Home</h2>
+      <div id="homeBody"></div>
+      <h3 data-i18n="s.pages.livePreview">Live preview</h3>
+      <div class="phone"><div class="preview" id="homePreview"></div></div>
+    </section>
+    <section id="services">
+      <h2 data-i18n="s.db.services">Services</h2>
+      <p class="lead" data-i18n="s.db.servicesLead">Where the widgets get their data: accounts, devices and tools. Open one to set it up.</p>
+      <div class="svc-filter" id="serviceFilter" role="group" aria-label="Services" data-i18n-aria="s.db.services"></div>
+      <div id="serviceList"></div>
+    </section>
+    <section id="dashboard">
+      <h2 data-i18n="s.db.themeLang">Theme and language</h2>
+      <div class="card"><div class="grid2">
+        <div class="field"><label for="themeSel" data-i18n="s.display.theme">Theme</label>
+          <select id="themeSel">
+            <option value="auto" data-i18n="lang.auto">Follow system</option>
+            <option value="light" data-i18n="s.colorScheme.light">Light</option>
+            <option value="dark" data-i18n="s.colorScheme.dark">Dark</option>
+          </select><span class="hint" data-i18n="s.db.themeHint">For this page in this browser. The phone has its own theme.</span></div>
+        <div class="field"><label for="langSel" data-i18n="lang.label">Language</label><select id="langSel"></select></div>
+      </div></div>
+    </section>
     <section id="pages" class="on">
       <h2 data-i18n="s.nav.pages">Pages</h2>
-      <p class="lead" data-i18n="s.pages.lead">Each page is a 12 × 6 grid of widgets. Pick a page on the left, arrange its widgets on the phone below and set their options.
-        Drag pages to reorder them; the first one is the home page the panel returns to when idle. On the phone, swipe, use the volume keys,
-        or tap a dot to go to its page (or slide along the dots to pick one); tap the current dot or the grid button next to the dots, or long-press an empty part of a page, for an overview of all pages.</p>
       <div class="card guide" id="setupGuide" role="region" aria-labelledby="guideTitle" hidden></div>
-      <div class="pages-layout">
-        <div id="pageTabs"></div>
+      <div>
         <div id="pageEditor">
           <div id="peHead"></div>
           <div id="stage">
             <div class="stage-bar">
-              <div class="seg" id="stageSeg"><button data-v="layout" class="on" data-i18n="s.pages.layout">Layout</button><button data-v="live" data-i18n="s.pages.livePreview">Live preview</button></div>
+              <div class="seg" id="stageSeg"><button type="button" data-v="layout" class="on" aria-pressed="true" data-i18n="s.pages.liveEdit">Edit</button><button type="button" data-v="live" aria-pressed="false" data-i18n="s.pages.liveTry">Try</button></div>
               <div class="seg" id="screenSeg" role="group" aria-label="Screen">
                 <button type="button" data-screen="phone" class="on" data-i18n="s.pages.screen.phone">Phone</button>
                 <button type="button" data-screen="tablet" data-i18n="s.pages.screen.tablet">Tablet</button>
@@ -846,9 +987,10 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
               <select class="preview-device" hidden></select>
               <span class="hint" id="stageHint"></span>
             </div>
-            <div class="canvas-wrap"><div class="phone"><div class="canvas" id="canvas"></div><div class="preview" id="previewBox" hidden></div></div></div>
+            <div class="canvas-wrap"><div class="phone"><div class="preview" id="previewBox"></div><div class="canvas" id="canvas"></div></div></div>
             <div class="upright-off" id="uprightOff" hidden></div>
           </div>
+          <div id="pageTabs"></div>
           <div id="peRest"></div>
           <div id="lhmHelp" hidden style="margin-top:16px">
             <p class="hint">
@@ -865,6 +1007,9 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
           </div>
         </div>
       </div>
+      <p class="lead" data-i18n="s.pages.lead">Each page is a 12 × 6 grid of widgets. Pick a page on the left, arrange its widgets on the phone below and set their options.
+        Drag pages to reorder them; the first one is the home page the panel returns to when idle. On the phone, swipe, use the volume keys,
+        or tap a dot to go to its page (or slide along the dots to pick one); tap the current dot or the grid button next to the dots, or long-press an empty part of a page, for an overview of all pages.</p>
     </section>
 
     <section id="shortcuts">
@@ -879,9 +1024,10 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
       <p class="lead" data-i18n="s.rules.lead">Let the panel react to what happens on this computer: show the AI page when Claude needs you, the music page when
         something plays, an "on air" sign during calls. A rule fires when its condition starts; with <b>only while it lasts</b> the phone
         goes back to where it was (and a pushed value is removed) when the condition ends.</p>
-      <div class="card">
-        <h3 data-i18n="s.rules.add">Add a rule</h3>
-        <div class="presets" id="rulePresets"></div>
+      <div class="card rule-start">
+        <button type="button" class="btn primary" id="ruleNew" data-i18n="s.db.newRule">New rule</button>
+        <details class="presets-box" id="ruleTemplates"><summary data-i18n="s.db.fromTemplate">From a template</summary>
+          <div class="presets" id="rulePresets"></div></details>
       </div>
       <div class="card row" style="gap:10px;align-items:center">
         <span id="rulesPausedState" class="hint" style="flex:1" data-i18n="s.rules.countdown">Page switches count down on the phone and wait while you use it (General › Page switching).</span>
@@ -1967,7 +2113,10 @@ codex</pre>
         <p class="hint" data-i18n="s.adv.privacy">The settings file includes your shortcut commands, tokens and keys: keep it private.</p>
       </div>
     </section>
+    <div id="svcWidgets" hidden></div>
   </main>
+</div>
+</div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -2084,6 +2233,7 @@ codex</pre>
 <script src="../panel/locale-zz-game-keys.js"></script>
 <script src="../panel/locale-zz-setup-guide.js"></script>
 <script src="../panel/locale-zz-editor-layout.js"></script>
+<script src="../panel/locale-zz-dashboard.js"></script>
 <script src="../panel/locale-zz-sonix.js"></script>
 <script src="../panel/locale-zz-vgn.js"></script>
 <script src="../panel/locale-zz-linux-receivers.js"></script>
@@ -2412,6 +2562,37 @@ function setPath(o, p, v) {
 // true while Disconnect or Allow waits for the agent: Revert is held off meanwhile, so it cannot put back a block list
 // that the agent has already changed (a later Save would then undo the Disconnect)
 let phoneActionPending = false;
+// Undo and Redo: the settings as they were after each edit, kept in this page only and started again by every load or save
+// (what the agent has then is the new beginning). Edits in quick succession, as when typing, are one step. Pictures are
+// uploaded apart from the settings, so they are not part of it.
+const HISTORY_MAX = 80, HISTORY_JOIN_MS = 700;
+let history_ = [], historyAt = -1, historyTime = 0, historyMoving = false;
+function resetHistory() { history_ = [JSON.stringify(cfg)]; historyAt = 0; historyTime = 0; }
+function recordHistory() {
+  const now = JSON.stringify(cfg);
+  if (historyAt < 0 || historyMoving) { if (historyAt < 0) resetHistory(); else history_[historyAt] = now; } // an editor may fill in a field it owns
+  else if (history_[historyAt] !== now) {
+    const join = historyAt > 0 && Date.now() - historyTime < HISTORY_JOIN_MS;
+    history_.splice(join ? historyAt : historyAt + 1, Infinity, now);
+    if (history_.length > HISTORY_MAX) history_.splice(1, 1);
+    historyAt = history_.length - 1;
+    historyTime = Date.now();
+  }
+  $('undo').disabled = phoneActionPending || historyAt <= 0;
+  $('redo').disabled = phoneActionPending || historyAt >= history_.length - 1;
+}
+function moveHistory(by) {
+  if (phoneActionPending || !history_[historyAt + by]) return;
+  queuePicture(() => { // like Revert: never between a picture's upload and its answer
+    if (phoneActionPending || !history_[historyAt + by]) return;
+    historyAt += by;
+    historyTime = 0;
+    cfg = JSON.parse(history_[historyAt]);
+    if (!cfg.pages[selPage]?.widgets?.[selWidget]) selWidget = -1;
+    historyMoving = true;
+    try { redrawSettings(); changed(); } finally { historyMoving = false; }
+  });
+}
 function changed() {
   const page = cfg.pages?.[selPage];
   if (page) fitLandscapeFallbacks(page);
@@ -2420,6 +2601,7 @@ function changed() {
   $('revert').disabled = phoneActionPending || (!dirty && !picsBefore.size);
   $('hdr').classList.toggle('is-dirty', dirty);
   $('json').value = JSON.stringify(cfg, null, 2);
+  recordHistory();
   refreshIndexStatus();
   renderChargeSetup();
   drawWallpaperCrop();
@@ -2507,7 +2689,7 @@ function previewViewport(fallback) {
 
 function syncPreviewDeviceSelectors() {
   for (const select of document.querySelectorAll('.preview-device')) {
-    select.hidden = !previewPhones.length || (select.closest('#stage') && stageMode !== 'live');
+    select.hidden = !previewPhones.length;
     select.setAttribute('aria-label', t('s.phones.title'));
     select.replaceChildren(h('option', { value: '' }, tl('Automatic')),
       ...previewPhones.map(p => h('option', { value: p.id }, p.name || p.model || p.id)));
@@ -2796,7 +2978,7 @@ function renderPages() {
     const name = h('span', { class: 'pt-name' }, p.title || '(untitled)');
     const row = h('div', { class: 'ptab' + (p.subPage ? ' sub' : '') + (i === selPage ? ' on' : '') + (p.enabled === false ? ' off' : ''), draggable: 'true', 'data-i': i,
       onclick: () => { selPage = i; selWidget = -1; renderPages(); } },
-      h('span', { class: 'pt-num' }, pageNumber(i)), h('span', { class: 'pt-ico' }, rich(p.icon || '◻')),
+      miniMap(p.widgets || []), h('span', { class: 'pt-num' }, pageNumber(i)), h('span', { class: 'pt-ico' }, rich(p.icon || '◻')),
       p.subPage ? h('span', { class: 'pt-col' }, name, h('small', { class: 'pt-by' })) : name,
       h('span', { class: 'pt-n' }, String((p.widgets || []).length)));
     dragSort(row, cfg.pages, (from, to) => { selPage = to; renderPages(); changed(); });
@@ -2819,10 +3001,10 @@ function renderPages() {
   const tabBox = h('div', { class: 'ptab-list', role: 'group', tabindex: '0', 'aria-label': t('s.nav.pages') },
     ...rows.filter((_, i) => !cfg.pages[i].subPage), fold,
     fold ? h('div', { class: 'pt-subs', id: 'subPageRows' }, ...subs.filter((i) => open || i === selPage).map((i) => rows[i])) : null);
-  list.replaceChildren(tabBox, h('button', { class: 'btn', style: { width: '100%', marginTop: '8px' }, onclick: () => openTemplates(null) }, t('s.js.newPage')),
-    h('div', { class: 'row', style: { gap: '6px', marginTop: '8px' } },
-      h('button', { class: 'btn sm', style: { flex: '1' }, title: t('s.js.saveAllPages'), onclick: () => exportPages(cfg.pages, 'phonebox-pages') }, icon('download', 'm'), t('s.js.export')),
-      h('button', { class: 'btn sm', style: { flex: '1' }, title: t('s.js.loadPages'), onclick: importPages }, icon('upload', 'm'), t('s.js.import'))));
+  list.replaceChildren(tabBox, h('button', { class: 'btn', style: { width: '100%', marginTop: '8px', alignSelf: 'flex-start' }, onclick: () => openTemplates(null) }, t('s.js.newPage')),
+    h('div', { class: 'row', style: { gap: '6px' } },
+      h('button', { class: 'btn sm', title: t('s.js.saveAllPages'), onclick: () => exportPages(cfg.pages, 'phonebox-pages') }, icon('download', 'm'), t('s.js.export')),
+      h('button', { class: 'btn sm', title: t('s.js.loadPages'), onclick: importPages }, icon('upload', 'm'), t('s.js.import'))));
   fillSubKeys();
   // keep the scroll position, then bring the selected tab into the box (the box only: scrollIntoView would move the page too)
   tabBox.scrollTop = keepScroll;
@@ -2921,6 +3103,21 @@ function renderRotationEnabled() {
 }
 
 let pageSettingsOpen = false;
+/** One panel at a time beside the phone: the page's settings, the selected widget's options, or the widget list. */
+function showPageSettings(open) {
+  pageSettingsOpen = open;
+  const panel = $('pageSettings');
+  if (panel) panel.hidden = !open;
+  $('pageSettingsBtn')?.setAttribute('aria-expanded', String(open));
+  markSidePanel();
+}
+// while widgets are being added from the list, the list stays: the next click there adds another one
+let addingWidgets = false;
+function markSidePanel() {
+  $('pageEditor').classList.toggle('page-open', pageSettingsOpen);
+  $('pageEditor').classList.toggle('has-widget', !addingWidgets && !!(cfg && curPage()?.widgets?.[selWidget]));
+}
+function closeInspector() { selWidget = -1; addingWidgets = false; renderCanvas(); renderInspector(); }
 function renderPageEditor() {
   fillHomeSelect();
   fillRotationPages();
@@ -3017,7 +3214,7 @@ function renderPageEditor() {
           onclick: () => { if (!p.id) { toast(t('s.js.saveFirstForId'), true); return; } cfg.display.homePage = p.id; renderPageEditor(); changed(); } },
           icon('home', 'm'), isHome(p) ? t('s.js.homePage') : t('s.js.makeHome')),
         h('button', { type: 'button', class: 'btn sm pe-toggle', id: 'pageSettingsBtn', 'aria-expanded': String(pageSettingsOpen), 'aria-controls': 'pageSettings', title: t('s.js.pageSettingsHint'),
-          onclick: (e) => { pageSettingsOpen = !pageSettingsOpen; settingsPanel.hidden = !pageSettingsOpen; e.currentTarget.setAttribute('aria-expanded', String(pageSettingsOpen)); } },
+          onclick: () => showPageSettings(!pageSettingsOpen) },
           t('s.js.pageSettings'), icon('chevron-down', 'm'))),
       settingsPanel));
   $('peRest').replaceChildren(
@@ -3036,43 +3233,84 @@ function renderPageEditor() {
   renderCanvas();
   renderPalette();
   renderInspector();
+  if ($('pages').classList.contains('on')) loadStage();
   queuePreview();
 }
 
 // ---------------------------------------------------------------- live preview
 // The real panel (served by the agent at /panel/) in an iframe, fed the unsaved settings, so you see live data in the
-// layout you are editing. The iframe is created once and only hidden, so it does not reload while you edit.
-let stageMode = 'layout', previewFrame = null, previewReady = false, previewTimer = 0;
+// layout you are editing. The iframe is created once, the first time the editor is on screen, so it does not reload while
+// you edit. In Edit the layout grid lies over it (alignLiveCanvas): a click selects a widget, a drag moves or resizes it.
+// In Try the grid is away, so the panel is touched like the phone.
+let stageMode = 'layout', previewFrame = null, previewReady = false, previewTimer = 0, liveGrid = null;
 try { stageMode = localStorage.getItem('pb-stage') === 'live' ? 'live' : 'layout'; } catch (_) {}
 
 function setStage(mode) {
   stageMode = mode;
   try { localStorage.setItem('pb-stage', mode); } catch (_) {}
-  for (const b of $('stageSeg').children) b.classList.toggle('on', b.dataset.v === mode);
+  for (const b of $('stageSeg').children) { b.classList.toggle('on', b.dataset.v === mode); b.setAttribute('aria-pressed', String(b.dataset.v === mode)); }
   const live = mode === 'live';
   $('canvas').hidden = live;
-  $('previewBox').hidden = !live;
   $('pageEditor').classList.toggle('live', live);
-  const device = $('stage').querySelector('.preview-device');
-  device.hidden = !live || !previewPhones.length;
+  $('stage').querySelector('.preview-device').hidden = !previewPhones.length;
   updateStageText();
-  if (live && !previewFrame) {
-    previewFrame = h('iframe', { src: '../panel/?preview=1' });
-    updateStageText();
-    $('previewBox').appendChild(previewFrame);
-    applyEditorScreen();
-    new ResizeObserver(fitPreview).observe($('previewBox'));
-    fitPreview();
+  alignLiveCanvas();
+  queuePreview(); // back in Edit, the panel is sent to the page being edited again, wherever it was swiped to
+}
+function loadStage() {
+  if (previewFrame) return;
+  previewFrame = h('iframe', { src: '../panel/?preview=1' });
+  updateStageText();
+  $('previewBox').appendChild(previewFrame);
+  applyEditorScreen();
+  new ResizeObserver(fitPreview).observe($('previewBox'));
+  fitPreview();
+}
+
+// The panel's grid can change on its own (it redraws after a turn of the screen or a theme's font arrives).
+const liveGridObserver = new ResizeObserver(() => alignLiveCanvas());
+
+/** The grid of the page being edited, when the live panel is showing it with the rows and columns being edited. */
+function livePanelGrid() {
+  const page = cfg && curPage(), doc = previewReady ? previewFrame?.contentDocument : null;
+  if (!page || !doc || page.enabled === false) return null;
+  const width = doc.documentElement.clientWidth, canvas = $('canvas');
+  for (const sec of doc.querySelectorAll('.page')) {
+    if (sec.dataset.id !== String(page.id)) continue;
+    if (Math.abs(sec.getBoundingClientRect().left) >= width / 2) continue; // pages not saved yet share the id "undefined"
+    const grid = sec.querySelector(':scope > .grid');
+    if (!grid) return null;
+    const cs = previewFrame.contentWindow.getComputedStyle(grid), tracks = (v) => v.split(' ').filter((x) => /^[\d.]+px$/.test(x)).length;
+    return tracks(cs.gridTemplateColumns) === +canvas.dataset.cols && tracks(cs.gridTemplateRows) === +canvas.dataset.rows ? grid : null;
   }
-  if (live) queuePreview();
+  return null;
+}
+
+/** Edit: lays the layout grid exactly over the panel's own, whatever its theme, padding or screen. Without one to lie on
+ *  (a hidden page, a layout the preview's screen does not show) the tiles are drawn as plain boxes over the whole screen. */
+function alignLiveCanvas() {
+  const canvas = $('canvas'), box = $('previewBox'), style = canvas.style;
+  const grid = stageMode === 'live' ? null : livePanelGrid();
+  if (grid !== liveGrid) {
+    liveGridObserver.disconnect();
+    liveGrid = grid;
+    if (grid) liveGridObserver.observe(grid);
+  }
+  canvas.classList.toggle('over', !!grid);
+  if (!grid || !box.clientWidth) { for (const k of ['left', 'top', 'width', 'height', 'columnGap', 'rowGap']) style[k] = ''; return; }
+  const scale = box.clientWidth / previewFrame.clientWidth, r = grid.getBoundingClientRect();
+  const cs = previewFrame.contentWindow.getComputedStyle(grid), px = (v) => parseFloat(v) || 0;
+  style.left = box.offsetLeft + (r.left + px(cs.paddingLeft)) * scale + 'px';
+  style.top = box.offsetTop + (r.top + px(cs.paddingTop)) * scale + 'px';
+  style.width = (r.width - px(cs.paddingLeft) - px(cs.paddingRight)) * scale + 'px';
+  style.height = (r.height - px(cs.paddingTop) - px(cs.paddingBottom)) * scale + 'px';
+  style.columnGap = px(cs.columnGap) * scale + 'px';
+  style.rowGap = px(cs.rowGap) * scale + 'px';
 }
 
 function updateStageText() {
-  const translate = window.PhoneBoxI18n.tc;
-  $('stageHint').textContent = stageMode === 'live'
-    ? translate('The real panel with your unsaved changes and live data: tap and swipe it like the phone. Switch back to Layout to move widgets.')
-    : '';
-  if (previewFrame) previewFrame.title = translate('Live preview of the panel');
+  $('stageHint').textContent = stageMode === 'live' ? t('s.pages.liveTryHint') : '';
+  if (previewFrame) previewFrame.title = t('s.pages.livePreview');
 }
 
 function sendPreview() {
@@ -3104,15 +3342,20 @@ function sendPreview() {
     const pic = deckIcons?.get(s.id);
     if (pic?.rev != null) { s.iconRev = pic.rev; s.iconUpload = pic.upload; }
   }
-  if (previewFrame && previewReady && stageMode === 'live')
+  if (previewFrame && previewReady)
     previewFrame.contentWindow.postMessage({ type: 'phonebox-preview', config, page: selPage }, location.origin);
+  if (homeFrame && homeReady) homeFrame.contentWindow.postMessage({ type: 'phonebox-preview', config, page: selPage }, location.origin);
   if (appearancePreviewFrame && appearancePreviewReady)
     appearancePreviewFrame.contentWindow.postMessage({ type: 'phonebox-preview', config, page: Number($('appearancePreviewPage')?.value || 0) }, location.origin);
 }
 function queuePreview() { clearTimeout(previewTimer); previewTimer = setTimeout(sendPreview, 120); }
 
 window.addEventListener('message', (e) => {
-  if (e.origin !== location.origin || e.data?.type !== 'phonebox-preview-ready') return;
+  if (e.origin !== location.origin) return;
+  // the panel drew the settings it was sent: its grid is where the layout grid has to be
+  if (e.data?.type === 'phonebox-preview-drawn') { if (e.source === previewFrame?.contentWindow) alignLiveCanvas(); return; }
+  if (e.data?.type !== 'phonebox-preview-ready') return;
+  if (e.source === homeFrame?.contentWindow) homeReady = true;
   if (e.source === previewFrame?.contentWindow) previewReady = true;
   if (e.source === appearancePreviewFrame?.contentWindow) appearancePreviewReady = true;
   sendPreview();
@@ -3150,7 +3393,6 @@ function applyEditorScreen() {
   const frame = canvas?.closest('.phone');
   if (frame) { frame.classList.toggle('upright', !!s.upright); frame.style.setProperty('--pb-upright-aspect', String(s.aspect)); }
   if (canvas) {
-    canvas.style.aspectRatio = String(s.aspect);
     // the grid renderCanvas drew last (the automatic upright layout has its own), else the screen's
     canvas.style.gridTemplateColumns = `repeat(${+canvas.dataset.cols || s.cols}, 1fr)`;
     canvas.style.gridTemplateRows = `repeat(${+canvas.dataset.rows || s.rows}, 1fr)`;
@@ -3176,7 +3418,10 @@ function applyEditorScreen() {
 }
 
 function fitPreview() {
-  fitPreviewFrame($('previewBox'), previewFrame, previewViewport(editorScreen()));
+  const viewport = previewViewport(editorScreen());
+  $('previewBox').style.aspectRatio = `${viewport.width} / ${viewport.height}`; // also before the panel is loaded: the grid takes this shape
+  fitPreviewFrame($('previewBox'), previewFrame, viewport);
+  alignLiveCanvas();
 }
 
 /**
@@ -3199,7 +3444,9 @@ function renderCanvas(plan = null) {
   canvas.dataset.rows = String(rows);
   canvas.dataset.upright = auto ? uprightKey() : '';
   canvas.replaceChildren();
-  for (let i = 0; i < cols * rows; i++) canvas.appendChild(h('div', { class: 'cell' }));
+  for (let i = 0; i < cols * rows; i++) canvas.appendChild(h('div', { class: 'cell', style: { gridArea: `${Math.floor(i / cols) + 1} / ${i % cols + 1}` } })); // each in its own place: placed automatically they would step around the widgets
+  $('pageTabs').querySelector(`.ptab[data-i="${selPage}"] .mini`)?.replaceWith(miniMap(p.widgets));
+  alignLiveCanvas();
   let hidden = 0;
   const left = [];
   canvas.classList.toggle('auto', upright && !own);
@@ -3273,7 +3520,7 @@ function startDrag(e, w, i, mode) {
   if (e.button || !e.isPrimary || layoutDragPointer !== null) return;
   e.preventDefault();
   const canvas = $('canvas'), p = curPage(), d = widgetDef(w.type), screen = editorScreen();
-  if (selWidget !== i) { selWidget = i; renderInspector(); }
+  if (selWidget !== i || pageSettingsOpen || addingWidgets) { selWidget = i; addingWidgets = false; showPageSettings(false); renderInspector(); }
   canvas.querySelectorAll('.wb').forEach((b) => b.classList.toggle('sel', b.dataset.i === String(i)));
   // A drag can preview the planned upright layout without saving it until the drop.
   const plan = screen.upright && !ownUpright(p) ? uprightPlan(p) : null;
@@ -3609,6 +3856,7 @@ function addWidget(d, cell = null) {
   if (spot.landscapeHidden) toast(t('s.js.addedUprightOnly'));
   tidyUpright(p);
   selWidget = p.widgets.length - 1;
+  addingWidgets = true;
   rememberWidget(d.type);
   changed(); renderCanvas(); renderInspector(); renderTabsOnly(); renderPalette();
   // the row is found by its page index: the sub pages are listed apart and may be folded away
@@ -3616,8 +3864,31 @@ function addWidget(d, cell = null) {
   if (count) count.textContent = p.widgets.length;
 }
 
+/** Above a widget's options: its usual sizes at one press, and the service it shows with that service's state. */
+function inspectorShortcuts(p, w, d, at) {
+  const out = [];
+  if (at) {
+    const cols = gridCols(), rows = gridRows(), fit = (ww, hh) => [Math.min(ww, cols), Math.min(hh, rows)];
+    const sizes = [fit(d.minW, d.minH), fit(d.w, d.h), fit(Math.max(d.w, Math.round(d.w * 1.5)), Math.max(d.h, Math.round(d.h * 1.5)))]
+      .filter(([a, b], i, all) => a >= d.minW && b >= d.minH && all.findIndex(([x, y]) => x === a && y === b) === i);
+    out.push(h('div', { class: 'insp-size', role: 'group', 'aria-label': t('s.db.size') }, h('span', {}, t('s.db.size')), ...sizes.map(([ww, hh]) => {
+      const on = at.w === ww && at.h === hh;
+      return h('button', { type: 'button', class: 'btn sm' + (on ? ' primary' : ''), 'aria-pressed': String(on), onclick: () => {
+        const x = Math.max(0, Math.min(at.x, cols - ww)), y = Math.max(0, Math.min(at.y, rows - hh));
+        if (overlaps(p, w, x, y, ww, hh, place)) { toast(t('s.js.doesNotFit'), true); return; }
+        Object.assign(at, { x, y, w: ww, h: hh }); changed(); renderCanvas(); renderInspector();
+      } }, `${ww} × ${hh}`);
+    })));
+  }
+  const card = serviceCards().find((c) => cardHere(c) && SERVICE_WIDGETS[c.dataset.slug]?.includes(w.type) && w.type !== 'sessions');
+  if (card) out.push(h('p', { class: 'insp-svc' }, h('a', { href: cardHref(card) }, t('s.db.service', { name: cardTitle(card) })),
+    issuesOf(card).length ? h('span', { class: 'warn' }, t('s.db.attention')) : serviceOn(card) ? null : h('span', {}, t(card.dataset.status ? 's.idx.off' : 's.idx.unset'))));
+  return out;
+}
+
 function renderInspector() {
   const box = $('inspector'), p = curPage();
+  markSidePanel();
   if (!box) return;
   const w = p?.widgets[selWidget];
   if (!w) { box.replaceChildren(h('h3', {}, t('s.js.widget')), h('p', { class: 'hint', style: { margin: 0 } }, t('s.js.clickWidget'))); return; }
@@ -3664,8 +3935,10 @@ function renderInspector() {
         } }, t('s.js.dup')),
         h('button', { class: 'btn sm danger', onclick: () => {
           p.widgets.splice(selWidget, 1); tidyUpright(p); selWidget = -1; changed(); renderCanvas(); renderInspector(); renderPalette();
-        } }, t('s.js.remove')))),
+        } }, t('s.js.remove')),
+        h('button', { type: 'button', class: 'btn sm', id: 'inspectorClose', 'aria-label': t('panel.close'), title: t('panel.close'), onclick: () => { closeInspector(); $('palSearch')?.focus({ preventScroll: true }); } }, '✕'))),
     h('p', { class: 'hint', style: { margin: '0 0 12px' } }, d.desc),
+    ...inspectorShortcuts(p, w, d, shownPlan ? null : at),
     h('div', { class: 'row', role: 'tablist', 'aria-label': t('s.js.widget'), style: { gap: '6px', marginBottom: '12px' } },
       ...[['settings', t('s.ap.widgetSettingsTab')], ['appearance', t('s.ap.widgetAppearanceTab')]].map(([tab, title]) =>
         h('button', { type: 'button', role: 'tab', class: 'btn sm' + (widgetTab === tab ? ' primary' : ''),
@@ -4585,9 +4858,9 @@ function plexPlaylistsEditor(w, o, set) {
 
 // ---- template picker: new page (index null) or replace the widgets of page <index>
 function miniMap(widgets) {
-  return h('div', { class: 'mini' }, ...widgets.map((w) => {
+  return h('div', { class: 'mini' }, ...widgets.filter((w) => !w.landscapeHidden && w.y < 6).map((w) => {
     const b = h('span', {}, rich(widgetDef(w.type).icon));
-    b.style.gridArea = `${w.y + 1} / ${w.x + 1} / span ${w.h} / span ${w.w}`;
+    b.style.gridArea = `${w.y + 1} / ${w.x + 1} / span ${Math.min(w.h, 6 - w.y)} / span ${w.w}`;
     return b;
   }));
 }
@@ -5141,7 +5414,7 @@ async function loadPhones(renderList = true) {
 }
 
 setInterval(() => {
-  if (stageMode === 'live' || appearancePreviewFrame?.parentElement?.hidden === false) loadPhones(false);
+  if ($('pages').classList.contains('on') || appearancePreviewFrame?.parentElement?.hidden === false) loadPhones(false);
 }, 5000);
 async function setPhoneBlocked(id, blocked, btn) {
   // Disconnect rotates the shared Wi-Fi key, so every other phone on Wi-Fi has to pair again
@@ -5973,6 +6246,7 @@ async function renderKlipperState() {
   if (document.hidden || !cfg?.klipper?.enabled) return;
   try {
     const r = await (await fetch('/api/klipper', { cache: 'no-store' })).json();
+    noteService('klipper', (r.printers || []).map((x) => x.state === 'error' && `${x.name}: ${klipperError(x.errorKind)}`));
     for (const row of $('klipperPrinters').children) {
       const p = row.klipperPrinter, s = (r.printers || []).find((x) => x.name === String(p?.name || '').trim());
       if (!p || !s || row.klipperEdited || Date.now() - (klipperTested.get(p) || 0) < 15000) continue;
@@ -6037,6 +6311,7 @@ async function renderOctoPrintState() {
   if (document.hidden || !cfg?.octoPrint?.enabled) return;
   try {
     const r = await (await fetch('/api/octoprint', { cache: 'no-store' })).json();
+    noteService('octoprint', (r.printers || []).map((x) => x.state === 'error' && `${x.name}: ${octoprintError(x.errorKind)}`));
     for (const row of $('octoprintPrinters').children) {
       const p = row.octoprintPrinter, s = (r.printers || []).find((x) => x.name === String(p?.name || '').trim());
       if (!p || !s || row.octoprintEdited || Date.now() - (octoprintTested.get(p) || 0) < 15000) continue;
@@ -6132,6 +6407,7 @@ async function renderTrueNasState() {
   if (document.hidden || !cfg?.trueNas?.enabled) return;
   try {
     const r = await (await fetch('/api/truenas', { cache: 'no-store' })).json();
+    noteService('truenas', (r.servers || []).map((x) => x.state === 'error' && `${x.name}: ${truenasError(x.errorKind, x.type)}`));
     for (const row of $('truenasServers').children) {
       const p = row.truenasServer, s = (r.servers || []).find((x) => x.name === String(p?.name || '').trim());
       if (!p || !s || truenasEdited.has(p) || Date.now() - (truenasTested.get(p) || 0) < 15000) continue;
@@ -6201,6 +6477,7 @@ async function renderWebsitesState() {
   if (document.hidden || !cfg?.websites?.enabled) return;
   try {
     const r = await (await fetch('/api/websites', { cache: 'no-store' })).json();
+    noteService('websites', (r.sites || []).map((x) => x.state === 'down' && `${x.name}: ${websiteResult({ ...x, ok: false })}`));
     for (const row of $('websitesSites').children) {
       const p = row.websiteSite, s = (r.sites || []).find((x) => x.name === String(p?.name || '').trim());
       if (!p || !s || websiteEdits.get(p) || Date.now() - (websitesTested.get(p) || 0) < 15000) continue;
@@ -6388,6 +6665,7 @@ async function renderBambuState() {
   if (document.hidden || !cfg?.bambu?.enabled) return;
   try {
     const r = await (await fetch('/api/bambu', { cache: 'no-store' })).json();
+    noteService('bambu', (r.printers || []).map((x) => x.state === 'error' && `${x.name}: ${bambuError(x.errorKind)}`));
     for (const row of $('bambuPrinters').children) {
       const p = row.bambuPrinter, s = (r.printers || []).find((x) => x.name === String(p?.name || '').trim());
       if (!p || !s || Date.now() - (bambuTested.get(p) || 0) < 15000) continue;
@@ -6414,6 +6692,7 @@ async function renderMqttState() {
   try {
     const asked = mqttTestedAt;
     const s = await (await fetch('/api/mqtt/status', { cache: 'no-store' })).json();
+    noteService('mqtt', [s.state === 'error' && mqttError(s.errorKind)]);
     if (asked !== mqttTestedAt) return; // a test ran while this was on its way: its answer stays
     $('mqttState').textContent = s.state === 'connected' ? t('s.cd.connected') : s.state === 'connecting' ? t('panel.connecting') : s.state === 'error' ? mqttError(s.errorKind) : '';
   } catch (_) { $('mqttState').textContent = ''; }
@@ -6943,12 +7222,25 @@ const RULE_PRESETS = [
   ['➕ Empty rule', () => ({ name: '', when: 'session-waiting', then: 'goto', page: pageId('home'), whileActive: true })],
 ];
 let activeRules = [];
+// the rules shown with all their fields; the others are one row with their sentence. A single rule is always open.
+const openRules = new WeakSet();
+function addRule(fields) {
+  const rule = { id: '', enabled: true, ...fields };
+  cfg.rules.push(rule);
+  openRules.add(rule);
+  renderRules(); changed();
+}
+$('ruleNew').onclick = () => {
+  addRule(RULE_PRESETS.at(-1)[1]()); // the empty rule
+  const card = $('ruleList').lastElementChild;
+  card.scrollIntoView({ block: 'center' });
+  card.querySelector('input.grow').focus({ preventScroll: true });
+};
 
 function renderRules() {
   cfg.rules ??= []; cfg.calendars ??= []; cfg.feeds ??= []; cfg.cameras ??= { ffmpeg: '', sources: [] }; cfg.photos ??= { source: 'folder', folder: '', subfolders: true, immichUrl: '', immichKey: '', immichAlbum: '', immichAlbumName: '' }; cfg.console ??= { profiles: [] }; cfg.phones ??= []; cfg.homeAssistant ??= {}; cfg.mqtt ??= { enabled: false, port: 1883, transport: 'tcp', webSocketPath: '/mqtt', keepAliveSec: 60, cleanSession: true, subscriptions: [], actions: [] }; cfg.obs ??= { enabled: false, url: 'ws://127.0.0.1:4455' }; cfg.phoneMic ??= { enabled: false, source: 'mic-camcorder', endpoint: 'CABLE Input', latencyMs: 50, maxBufferMs: 150, gain: 1, serverPath: null, startMuted: false, bluetooth: false }; cfg.discord ??= { enabled: false }; cfg.steam ??= { enabled: false };
   $('rulePresets').replaceChildren(...RULE_PRESETS.map(([label, make]) => h('button', { class: 'btn', onclick: () => {
-    cfg.rules.push({ id: '', enabled: true, ...make() });
-    renderRules(); changed();
+    addRule(make());
   } }, rich(tl(label)))));
   const list = $('ruleList');
   if (!cfg.rules.length) { list.replaceChildren(h('p', { class: 'hint' }, t('s.r.noRules'))); return; }
@@ -7130,18 +7422,24 @@ function ruleCard(r, i) {
 
   const live = activeRules.includes(r.id);
   const sentence = h('p', { class: 'rsentence' }, ruleSentence(r));
-  const card = h('div', { class: 'card rule' + (r.enabled === false ? ' off' : '') },
+  const open = openRules.has(r) || cfg.rules.length === 1;
+  const card = h('div', { class: 'card rule' + (r.enabled === false ? ' off' : '') + (open ? '' : ' closed') },
     h('div', { class: 'line' },
       h('label', { class: 'switch', title: t('s.r.enabled') }, h('input', { type: 'checkbox', checked: r.enabled !== false, onchange: (e) => set('enabled', e.target.checked, true) }), h('span')),
       h('input', { type: 'text', class: 'grow', value: r.name || '', placeholder: t('s.r.namePlaceholder'), oninput: (e) => set('name', e.target.value) }),
       live ? h('span', { class: 'live' }, '● ' + t('s.r.activeNow')) : null,
       // a Discord push write is a preview the agent declines, not the value itself; a
       // session-ended push write is a real value, so its rule keeps the Test button
-      r.then !== 'night' && !(hasDiscordEvent(r) && r.then === 'push' && r.whileActive !== false) ? h('button', { class: 'btn sm', title: t('s.r.runOnce'), onclick: async () => {
+      r.then !== 'night' && !(hasDiscordEvent(r) && r.then === 'push' && r.whileActive !== false) ? h('button', { class: 'btn sm rule-act', title: t('s.r.runOnce'), onclick: async () => {
         const res = await fetch('/api/rules/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(r) });
         toast(res.ok ? t('s.r.done') : t('s.js.couldNotRun'), !res.ok);
       } }, t('s.r.test')) : null,
-      h('button', { class: 'btn sm danger', onclick: () => { cfg.rules.splice(i, 1); renderRules(); changed(); } }, t('s.r.del'))),
+      h('button', { class: 'btn sm danger rule-act', onclick: () => { cfg.rules.splice(i, 1); renderRules(); changed(); } }, t('s.r.del')),
+      h('button', { type: 'button', class: 'icon-btn rule-more', 'aria-expanded': String(open), 'aria-label': t('s.r.options'), title: t('s.r.options'), onclick: (e) => {
+        const show = card.classList.toggle('closed') === false;
+        if (show) openRules.add(r); else openRules.delete(r);
+        e.currentTarget.setAttribute('aria-expanded', String(show));
+      } }, icon('chevron-down'))),
     ...whenLine,
     h('div', { class: 'line' }, h('b', {}, t('s.r.then')), sel(r.then, pulse ? instantActions : ACTIONS, (v) => { if (v === 'goto' && !cfg.pages.some((p) => p.id === r.page)) r.page = cfg.pages[0]?.id || null; set('then', v, true); }), ...act),
     r.then === 'night' ? h('span', { class: 'hint' }, t('s.r.onlyWhileNight')) :
@@ -8134,6 +8432,9 @@ function renderControlSettings() {
     const b=e.currentTarget;b.disabled=true;try{await fn();}catch(error){toast(error.message,true);}finally{b.disabled=false;}
   }},text);
   root.replaceChildren(h('h3',{},'Control Deck'),h('p',{class:'hint'},t('s.cd.lead')));
+  // Settings › Control Deck lists these groups apart (applyDeckPart): what was added since the last call belongs to this one
+  const part=(name)=>{for(const el of root.children)el.dataset.part ||= name;};
+  part('all');
   // Listen to PC audio: which output is captured. A saved output that is not connected stays listed and selected.
   const listenTo=h('select',{'aria-label':t('s.cd.listenDevice'),onchange:e=>{c.listenDevice=e.target.value;changed();}});
   // outputs is null while the computer's outputs are not known (loading, a failed read, audio unavailable)
@@ -8154,6 +8455,7 @@ function renderControlSettings() {
     : [field(t('s.cd.audio'),c,'allowListening','checkbox')];
   root.append(...listen,listenField,field(t('s.cd.power'),c,'allowPower','checkbox'),field(t('s.cd.radioLogos'),c,'allowOnlineRadioLogos','checkbox'),
     field(t('s.cd.linuxLevels'),c,'linuxLevels','checkbox'),h('p',{class:'hint'},t('s.cd.linuxLevelsHint')));
+  part('perms');
   // Spotify wants the redirect address when the app is created, before there is a Client ID: shown from the start (#914)
   const spotify=h('details',{id:'spotifyConn',ontoggle:()=>{spotifyOpen=spotify.open;}},h('summary',{},t('s.cd.spotifyConn')));
   spotify.open=spotifyOpen;
@@ -8202,6 +8504,7 @@ function renderControlSettings() {
       input.addEventListener('input',()=>{plexCheckSeq.n++;plexStatus.textContent='';plexRefresh();}); return f; }),
     btn(t('s.cd.plexCheck'),()=>{if(!plexSaved()){plexCheckSeq.n++;plexStatus.textContent=t('s.js.saveFirst');return;}plexGet('plex/check',plexCheckSeq,plexStatus,t('s.cd.plexChecking'),j=>{plexStatus.textContent=j.connected?(j.error||t('s.cd.connected')):j.error||t('s.cd.notConnected');});}),plexStatus);
   root.append(plex);
+  part('media');
   const integration=h('details',{},h('summary',{},t('s.cd.audioInt')),field(t('s.cd.mixerExe'),c,'mixerExecutable'),field(t('s.cd.mixerDll'),c,'mixerLibrary'));root.append(integration);
   const hintsRaw={shortcut:'Target: existing shortcut ID.',app:'Target: application shortcut ID.',macro:'Target: macro shortcut ID.',snippet:'Target: text shortcut ID.',meeting:'Target: meeting shortcut ID.',discord:'Target: Discord shortcut ID.',focus:'Target: work/focus macro shortcut ID.',project:'Target: folder/project shortcut ID.',keys:'Target: chord, e.g. Ctrl+Shift+M.',text:'Target: text to type.',task:'Target: executable shortcut ID. Output remains on the computer.',server:'Target: executable shortcut ID. Stop affects only the process started by this control.',sound:'Target: full sound file path. Device: output ID. Value: volume 0–100.',radio:'Target: direct HTTP(S) stream or Windows-only HLS (.m3u8) URL. Device: output ID. Value: volume 0–100.',playlist:'Target: spotify:playlist:… (also album, track or episode).',midi:'Target: hex MIDI bytes, e.g. B0 07 {value}. Device: numeric output port. Value: 0–127.',osc:'Target: OSC address, e.g. /volume. Device: host:port. Value: whole number (sent as an OSC float).',service:'Target: Windows service name. Argument: start, stop, restart.',workflow:'Target: owner/repo. Argument: workflow filename. Device: optional branch/ref.','window-layout':'Target: process name. Argument: left, right, center, max.','display-profile':'Target: monitor ID. Argument: JSON with width, height, hz, optional x/y.','audio-route':"Target: process.exe (Windows) or the application's name (Linux). Device: output ID. Requires SoundVolumeView on Windows or pactl on Linux.",mixer:'Target: Strip[0].Gain or Bus[0].Gain. Value: −60 to 12 dB.','mixer-mute':'Target: Strip[0].Mute (or supported toggle). Value: 0 or 1.',presentation:'Target: POWERPNT or soffice. Argument: start, next, prev, end, blank.'};
   const hints = Object.fromEntries(Object.entries(hintsRaw).map(([k, v]) => [k, tl(v)]));
@@ -8212,6 +8515,7 @@ function renderControlSettings() {
     h('p', { class: 'hint' }, t('s.cd.stationsHint')),
     stationFilter, stationList);
   root.append(radioDetails);
+  part('audio');
   const actions = h('div'); root.append(h('h4', {}, t('s.cd.bindings')), actions);
 
   let renderStations = () => {};
@@ -8334,6 +8638,7 @@ function renderControlSettings() {
   renderActions();
   root.append(btn(t('s.cd.addControl'), () => { c.actions.push({ id: 'control-' + crypto.randomUUID().slice(0, 8), label: t('s.cd.newControl'), kind: 'shortcut', target: '', value: 75, enabled: true }); changed(); renderActions(); actions.lastChild.open = true; }));
 
+  part('controls');
   const radioDir = h('details', {}, h('summary', {}, t('s.cd.radioImportTitle')));
   const countrySelect = h('select', { 'aria-label': t('s.cd.country'), style: { minWidth: '200px' } }, h('option', { value: '' }, t('s.cd.loadCountriesFirst')));
   const limitInput = h('input', { type: 'number', min: 1, max: 100, value: 30, style: { width: '90px' }, 'aria-label': t('s.cd.stationCount') });
@@ -8431,7 +8736,9 @@ function renderControlSettings() {
     checkReport
   );
   root.append(radioDir);
+  part('audio');
   root.append(h('details',{},h('summary',{},t('s.cd.availableShortcutIds')),h('p',{class:'hint'},t('s.cd.createShortcutsFirst')),...cfg.shortcuts.map(s=>h('div',{},s.id+' — '+s.label))));
+  part('ids');
   const profiles=h('div');root.append(h('h4',{},t('s.cd.profilesTitle')),profiles);
   const renderProfiles=()=>profiles.replaceChildren(...c.profiles.map(p=>{
     const box=h('details',{},h('summary',{},p.label || p.id));
@@ -8449,6 +8756,8 @@ function renderControlSettings() {
   root.append(btn(t('s.cd.listDeviceIds'),async()=>{
     const d=await request('state','GET');hardware.textContent=[...(d.audio?.devices || []).map(i=>i.direction+': '+i.name+'\n'+i.id),...(d.monitors || []).map(i=>'Monitor: '+i.name+'\n'+i.id),...(d.midi || []).map(i=>'MIDI: '+i.name+'\n'+i.id)].join('\n\n');if(d.hardwareLoading)hardware.textContent+='\n'+t('s.cd.discoveryRunning');
   }),hardware);
+  part('profiles');
+  applyDeckPart();
 }
 
 
@@ -9013,7 +9322,7 @@ async function loadInfo() {
     $('bridgeCard').style.display = osName === 'macos' ? '' : 'none';
     $('calAddMac').style.display = $('calMacHint').style.display = osName === 'macos' ? '' : 'none';
     $('computerNotificationsCard').style.display = osName === 'linux' ? '' : 'none';
-    refreshIndexStatus(); // the index offers only the settings this system has, so it follows those three lines
+    refreshIndexStatus(); // the lists offer only the settings this system has, so they follow those three lines
     // Platform detection can hide the open card or make the requested card available.
     const shown = document.body.classList.contains('solo') ? document.querySelector('#general .card:not(.solo-off)') : null;
     if (shown && (shown.hidden || shown.style.display === 'none'
@@ -9329,6 +9638,11 @@ function rebaseSettings(submitted, draft, server, submittedRows = null, path = '
   return draft;
 }
 
+/** Every editor drawn again from cfg (Revert, Undo and Redo put another one in its place). */
+function redrawSettings() {
+  forgetDeckPics();
+  renderPages(); renderDeck(); renderRules(); renderCalendars(); renderFeeds(); renderCameras(); renderConsole(); renderNetAdapters(); renderPhones(); renderCharge(); renderTranslations(); bindForm();
+}
 function renderSettings() {
   fillDefaults();
   // the saved language must be active before the first render: the settings page is built in JavaScript, so a browser
@@ -9369,7 +9683,9 @@ async function load({ keepView = false, submitted, submittedRows = null } = {}) 
     [selPage, selWidget] = selection;
     renderSettings();
   }
-  changed(); loadInfo(); loadPhones(); refreshSoundRevs(); pollCharge(true); // the settings menu names Android's charge limit from any section
+  resetHistory(); // after a save with newer edits too: the older steps lack what the agent added (ids, saved keys)
+  changed(); loadInfo(); loadPhones();
+  for (const poll of [renderKlipperState, renderOctoPrintState, renderTrueNasState, renderWebsitesState, renderBambuState, renderMqttState]) poll(); // Services and Home say at once what needs attention refreshSoundRevs(); pollCharge(true); // the settings menu names Android's charge limit from any section
   // the Appearance and Control Deck cards are drawn by their editors, so the index is rebuilt once they exist
   buildIndex({ keepView }); route({ keepView });
 }
@@ -9859,7 +10175,15 @@ function trDrawList() {
 
 $('save').onclick = save;
 // one step in the pictures' queue: a picture chosen while it waits is uploaded after it, never halfway through
-$('revert').onclick = () => !phoneActionPending && queuePicture(() => { cfg = JSON.parse(saved); forgetDeckPics(); renderPages(); renderDeck(); renderRules(); renderCalendars(); renderFeeds(); renderCameras(); renderConsole(); renderNetAdapters(); renderPhones(); renderCharge(); renderTranslations(); bindForm(); changed(); return restorePictures(); });
+$('revert').onclick = () => !phoneActionPending && queuePicture(() => { cfg = JSON.parse(saved); redrawSettings(); changed(); return restorePictures(); });
+$('undo').onclick = () => moveHistory(-1);
+$('redo').onclick = () => moveHistory(1);
+// in a text field the keys keep undoing the typing itself
+document.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.target.matches?.('textarea, select, input:not([type=checkbox]):not([type=radio]):not([type=range])')) return;
+  const key = e.key.toLowerCase(), by = key === 'z' ? (e.shiftKey ? 1 : -1) : key === 'y' ? 1 : 0;
+  if (by) { e.preventDefault(); moveHistory(by); }
+});
 // With two or more phones connected, the arrow next to Open on phone lists them (#1320). The ticks last until the page
 // is reloaded and are never saved: nothing ticked opens on every phone, as before.
 let openPhoneIds = new Set();
@@ -11018,44 +11342,38 @@ function renderGuide(force = false) {
       step(1, connected, t('s.guide.step1'), ...connect),
       step(2, !!chosen, t('s.guide.step2'), ...pick, city, results,
         h('p', { class: 'hint', id: 'guideCityNow' }, t('s.guide.cityNow', { city: cfg.weather?.city || '' })),
-        h('p', { class: 'hint' }, t('s.guide.needs'), ' ', h('a', { href: '#s/ai' }, t('s.area.ai')))),
+        h('p', { class: 'hint' }, t('s.guide.needs'), ' ', h('a', { href: '#services' }, t('s.db.services')))),
       step(3, showing, t('s.guide.step3'),
         h('div', { class: 'row' },
           h('button', { type: 'button', class: 'btn primary sm', id: 'guideShow', disabled: guideBusy, onclick: guideShowOnPhone }, t('s.guide.show')),
-          h('button', { type: 'button', class: 'btn sm', id: 'guideAddWidgets', onclick: () => { const s = $('palSearch'); s?.scrollIntoView({ block: 'center' }); s?.focus({ preventScroll: true }); } }, t('s.guide.addWidgets')),
+          h('button', { type: 'button', class: 'btn sm', id: 'guideAddWidgets', onclick: () => { showPageSettings(false); closeInspector(); const s = $('palSearch'); s?.scrollIntoView({ block: 'center' }); s?.focus({ preventScroll: true }); } }, t('s.guide.addWidgets')),
           h('button', { type: 'button', class: 'btn sm', id: 'guideLive', onclick: () => { document.querySelector('#stageSeg [data-v="live"]')?.click(); $('stage')?.scrollIntoView({ block: 'start' }); } }, t('s.pages.livePreview'))),
         after)));
   if (typing) $('guideCity')?.focus({ preventScroll: true });
 }
 
-/* ---------- the settings index ---------- */
-// The index groups the General cards by the `data-area` each one declares. `layout` is not a card area: its rows are
-// the Pages, Shortcuts and Rules editors, which stay their own sections.
-const AREAS = [
-  { id: 'layout', key: 's.area.layout' },
-  { id: 'data', key: 's.area.data' },
-  { id: 'connections', key: 's.area.connections' },
-  { id: 'device', key: 's.area.device' },
-  { id: 'ai', key: 's.area.ai' },
-  { id: 'system', key: 's.area.system' },
+/* ---------- the menu, the lists beside a view, services and home ---------- */
+// The page is one menu of seven views. Every address the page had before still opens the same setting: #pages, #rules,
+// #general and #s/<area>/<setting> are unchanged, a view only decides which list stands beside it.
+const MENUS = [
+  { id: 'home', href: '#home', key: 's.db.home', d: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z' },
+  { id: 'screen', href: '#pages', key: 's.db.screen', d: 'M3 5h18v12H3zM8 21h8M3 11h8M11 5v12' },
+  { id: 'services', href: '#services', key: 's.db.services', d: 'M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4' },
+  { id: 'automations', href: '#rules', key: 's.db.automations', d: 'M13 3L5 14h6l-1 7 8-11h-6z' },
+  { id: 'deck', href: '#s/system/control/perms', text: 'Control Deck', d: 'M4 4h16v16H4zM9 4v16M15 4v16M4 12h5M15 9h5' },
+  { id: 'phone', href: '#s/system/phones', key: 's.pages.screen.phone', d: 'M7 3h10v18H7zM11 18h2' },
+  { id: 'settings', href: '#dashboard', key: 's.idx.nav', d: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M8 15v4' },
 ];
-const LAYOUT_ROWS = ['pages', 'shortcuts', 'rules'];
-// Kept reachable from the index: these are not areas, and their links are what old bookmarks and the tests use.
-const LEGACY_ROWS = ['webhooks', 'general', 'advanced'];
-const INDEX_COLLAPSED_KEY = 'pb-settings-index-collapsed';
-const collapsedIndexGroups = new Set();
-// The closed area that holds the open setting, shown open for this visit only: opening a setting never rewrites what
-// the reader chose to close.
-let revealedIndexGroup = '';
-try {
-  const stored = JSON.parse(localStorage.getItem(INDEX_COLLAPSED_KEY) || '[]');
-  if (Array.isArray(stored)) for (const id of stored) if (typeof id === 'string') collapsedIndexGroups.add(id);
-} catch (_) {}
-
-function setIndexCollapsed(id, collapsed) {
-  if (collapsed) collapsedIndexGroups.add(id); else collapsedIndexGroups.delete(id);
-  try { localStorage.setItem(INDEX_COLLAPSED_KEY, JSON.stringify([...collapsedIndexGroups])); } catch (_) {}
-}
+const AREAS = ['data', 'connections', 'device', 'ai', 'system'];
+const SERVICE_AREAS = ['data', 'connections', 'ai'];
+const PHONE_ORDER = ['phones', 'display', 'appearance', 'night', 'oled', 'pageSwitch', 'kiosk', 'battery', 'deviceBatteries', 'phoneMic', 'bridge', 'computerNotifications'];
+const DECK_PARTS = [['perms', 's.db.deckPerms'], ['media', 's.db.deckMedia'], ['audio', 's.db.deckAudio'], ['controls', 's.cd.bindings'], ['profiles', 's.cd.profilesTitle'], ['ids', 's.cd.availableShortcutIds']];
+const SECTION_MENU = { home: 'home', pages: 'screen', services: 'services', rules: 'automations', shortcuts: 'automations', webhooks: 'automations' };
+const menuTitle = (m) => m.text || t(m.key);
+const menuOfCard = (card) => SERVICE_AREAS.includes(card.dataset.area) ? 'services'
+  : card.dataset.area === 'device' || ['phones', 'appearance'].includes(card.dataset.slug) ? 'phone'
+  : card.dataset.slug === 'control' ? 'deck' : 'settings';
+const menuOfRoute = (r) => r.legacy ? SECTION_MENU[r.legacy] || 'settings' : menuOfCard(cardBySlug(r.slug));
 
 function generalCards() { return [...document.querySelectorAll('#general .card')]; }
 
@@ -11068,12 +11386,12 @@ function slugOf(card) {
   return (fromId || fromKey || fromText || 'card').replace(/[^A-Za-z0-9]+/g, '-');
 }
 function cardTitle(card) { return (card.querySelector('h3')?.textContent || '').trim(); }
+const cardHref = (card) => '#s/' + card.dataset.area + '/' + card.dataset.slug;
+const cardHere = (card) => !!card && !card.hidden && card.style.display !== 'none'; // loadInfo hides the ones another system has
 
-// the one value a card can report while closed: a boolean reads as On/Off, a missing one as Not set, and a card with
-// no `data-status` says nothing rather than a guess
-// The only paths whose value an index row may print. A card states what it does, not every field it holds, so a path
-// such as mqtt.host stays quiet here however it was added: a boolean reads On or Off, and everything else needs a line
-// in this list. The test reads this list, so a new one is a deliberate change and not a row that leaked its value.
+// The only paths whose value a row may print. A card states what it does, not every field it holds, so a path such as
+// mqtt.host stays quiet here however it was added: a boolean reads On or Off, and everything else needs a line in this
+// list. The test reads this list, so a new one is a deliberate change and not a row that leaked its value.
 const STATUS_VALUES = ['weather.city'];
 // a switch that is on while its card still misses what it needs: On would say it works
 function needsSetup(card) { return card?.dataset.status === 'charge.enabled' && chargeNeedsSetup(); }
@@ -11095,30 +11413,161 @@ function statusText(card) {
   if (typeof value === 'object') return '';
   return String(value);
 }
+
+// The widgets each service feeds; the first one lends the service its icon.
+const SERVICE_WIDGETS = {
+  weather: ['weather', 'forecast', 'sun', 'air'], stocks: ['stocks', 'guba'], calendars: ['agenda', 'nextup', 'calendar'], photos: ['photos'], feeds: ['feeds'],
+  mediaArtwork: ['media'], camera: ['camera'], computerTime: ['computer-time'], console: ['app-console'], ha: ['ha', 'hadash', 'ha-voice'], mqtt: ['mqtt'],
+  discord: ['discord', 'discord-bar', 'discord-chat', 'discord-pings', 'discord-controls'], steam: ['steam', 'steam-activity', 'steam-library'],
+  slack: ['slack'], trello: ['trello'], gitea: ['gitea'], mail: ['mail'], klipper: ['klipper'], bambu: ['bambu'], octoprint: ['octoprint'], truenas: ['truenas'],
+  websites: ['websites'], jellyfin: ['jellyfin'],
+  obs: ['obs', 'obs-mixer', 'obs-scenes', 'obs-sources', 'obs-recording', 'obs-replay', 'obs-transition', 'obs-camera', 'onair'],
+  cursor: ['sessions'], pi: ['sessions'], gentleShell: ['sessions'], antigravity: ['sessions'], vibe: ['sessions'], 'w-sessions': ['sessions'],
+  commandCode: ['sessions'], cline: ['sessions'], kiro: ['sessions'], copilot: ['sessions'], hermes: ['hermes-office', 'sessions'],
+  llamaswap: ['llama-swap'], quotas: ['quotas', 'quotaring', 'codexbar'],
+};
+const serviceWidgets = (slug) => (SERVICE_WIDGETS[slug] || []).map((type) => catalog.widgets.find((d) => d.type === type)).filter(Boolean);
+// Services without a switch of their own: in use once they hold something.
+const SERVICE_IN_USE = {
+  ping: () => true, quotas: () => true,
+  weather: (c) => !!c.weather?.city, stocks: (c) => !!c.stocks?.length, calendars: (c) => !!c.calendars?.length,
+  photos: (c) => !!(c.photos?.folder || (c.photos?.source === 'immich' && c.photos.immichUrl)), feeds: (c) => !!c.feeds?.length,
+  mediaArtwork: (c) => !!c.mediaArtworkOrigin, camera: (c) => !!c.cameras?.sources?.length, console: (c) => !!c.console?.profiles?.length,
+  ha: (c) => !!c.homeAssistant?.url, 'w-sessions': (c) => !!(c.zcode?.sessions || c.minimaxCode?.sessions), llamaswap: (c) => !!c.llamaSwap?.url,
+  approvals: (c) => Object.values(c).some((v) => v?.phoneApprovals === true),
+};
+function serviceOn(card) {
+  const own = SERVICE_IN_USE[card.dataset.slug];
+  if (own) return !!own(cfg);
+  return (card.dataset.status || '').split(',').some((p) => getPath(cfg, p.trim()) === true);
+}
+// What the live state of a service reports as wrong, from the same answers its card shows (no request of its own).
+const serviceIssues = new Map();
+function noteService(slug, list) {
+  const issues = [...new Set(list.filter(Boolean))];
+  if (JSON.stringify(serviceIssues.get(slug) || []) === JSON.stringify(issues)) return;
+  serviceIssues.set(slug, issues);
+  refreshIndexStatus();
+}
+const issuesOf = (card) => cfg && serviceOn(card) ? serviceIssues.get(card.dataset.slug) || [] : [];
+const serviceCards = () => generalCards().filter((c) => SERVICE_AREAS.includes(c.dataset.area));
+const serviceGroup = (card) => issuesOf(card).length ? 'fix' : serviceOn(card) ? 'on' : 'off';
+
+let serviceArea = '', servicesKey = '';
+function serviceTile(card) {
+  const slug = card.dataset.slug, widgets = serviceWidgets(slug), issues = issuesOf(card), on = serviceOn(card);
+  const group = issues.length ? 'fix' : on ? 'on' : 'off';
+  const status = issues[0] || statusText(card) || t(on ? 's.idx.on' : card.dataset.status ? 's.idx.off' : 's.idx.unset');
+  return h('a', { class: 'svc', href: cardHref(card), 'data-slug': slug },
+    h('span', { class: 'svc-ico', 'aria-hidden': 'true' }, rich(widgets[0]?.icon || (slug === 'approvals' ? '✅' : '📶'))),
+    h('span', { class: 'nm' }, cardTitle(card)), h('span', { class: 'st' + (group === 'fix' ? ' warn' : group === 'on' ? ' ok' : '') }, status),
+    widgets.length ? h('span', { class: 'svc-w' }, t('s.db.widgets', { names: widgets.slice(0, 4).map((d) => d.name).join(', ') + (widgets.length > 4 ? '…' : '') })) : null);
+}
+function renderServices(force = false) {
+  const host = $('serviceList');
+  if (!host || !cfg) return;
+  const cards = serviceCards().filter((c) => cardHere(c) && (!serviceArea || c.dataset.area === serviceArea));
+  // this runs after every edit: the tiles are drawn again only when one of them would read differently
+  const key = JSON.stringify([serviceArea, cards.map((c) => [c.dataset.slug, cardTitle(c), statusText(c), serviceOn(c), issuesOf(c)])]);
+  if (!force && key === servicesKey) return;
+  servicesKey = key;
+  const focused = host.contains(document.activeElement) ? document.activeElement.dataset.slug : null;
+  $('serviceFilter').replaceChildren(...[['', t('s.js.palChipAll')], ...SERVICE_AREAS.map((a) => [a, t('s.area.' + a)])].map(([id, label]) =>
+    h('button', { type: 'button', class: 'pal-chip', 'aria-pressed': String(serviceArea === id), onclick: () => { serviceArea = id; renderServices(); $('serviceFilter').querySelector('[aria-pressed="true"]').focus(); } }, label)));
+  host.replaceChildren(...[['fix', 's.db.attention'], ['on', 's.db.on'], ['off', 's.db.available']].map(([group, title]) => {
+    const list = cards.filter((c) => serviceGroup(c) === group);
+    return list.length ? h('div', { class: 'svc-group', 'data-group': group }, h('h3', {}, t(title)), h('div', { class: 'svc-grid' }, ...list.map(serviceTile))) : null;
+  }).filter(Boolean));
+  if (focused) host.querySelector(`[data-slug="${focused}"]`)?.focus({ preventScroll: true });
+}
+
+/** Opens a widget of a type in the screen editor: the first one there is, else the widget list with its name typed in. */
+function openWidgetType(d) {
+  const i = cfg.pages.findIndex((p) => (p.widgets || []).some((w) => w.type === d.type));
+  pageSettingsOpen = addingWidgets = false;
+  if (i >= 0) { selPage = i; selWidget = cfg.pages[i].widgets.findIndex((w) => w.type === d.type); }
+  else { selWidget = -1; palQuery = d.name; palCat = ''; }
+  location.hash = '#pages';
+  renderPages();
+}
+/** Under an open service: what is wrong with it, and the widgets it feeds. */
+function renderServiceDetail() {
+  const r = currentRoute(), card = r.legacy ? null : cardBySlug(r.slug);
+  const service = card && menuOfCard(card) === 'services' ? card : null;
+  const issues = service ? issuesOf(service) : [], widgets = service ? serviceWidgets(service.dataset.slug) : [];
+  $('svcAlert').hidden = !issues.length;
+  $('svcAlert').textContent = issues.join(' · ');
+  const box = $('svcWidgets');
+  box.hidden = !widgets.length;
+  const key = widgets.map((d) => d.type + d.name).join();
+  if (box.dataset.key === key + t('s.db.fed')) return;
+  box.dataset.key = key + t('s.db.fed');
+  box.replaceChildren(h('h3', {}, t('s.db.fed')), h('div', { class: 'row', style: { gap: '6px' } }, ...widgets.map((d) =>
+    h('button', { type: 'button', class: 'btn sm', onclick: () => openWidgetType(d) }, rich(`${d.icon} ${d.name}`)))));
+}
+
+let homeKey = '';
+function renderHome() {
+  if (!cfg || !$('homeBody')) return;
+  const troubled = serviceCards().filter((c) => cardHere(c) && issuesOf(c).length);
+  const battery = generalCards().find((c) => cardHere(c) && needsSetup(c));
+  const fixes = [...troubled.map((c) => [cardTitle(c), issuesOf(c).join(' · '), cardHref(c)]), ...(battery ? [[cardTitle(battery), t('s.idx.setup'), cardHref(battery)]] : [])];
+  if (guideInfo && !guideInfo.connected) fixes.unshift([t('s.pages.screen.phone'), t('s.conn.notConnected'), '#s/system/conn']);
+  const on = serviceCards().filter((c) => cardHere(c) && serviceOn(c)).length;
+  const tiles = [
+    ['#pages', t('s.db.editScreen'), t('s.db.editScreenSub', { pages: cfg.pages.length, widgets: cfg.pages.reduce((n, p) => n + (p.widgets?.length || 0), 0) })],
+    ['#rules', t('s.db.automations'), t('s.db.rulesTileSub', { rules: cfg.rules?.length || 0, shortcuts: cfg.shortcuts?.length || 0 })],
+    ['#services', t('s.db.services'), t('s.db.servicesTileSub', { on, fix: troubled.length })],
+  ];
+  const key = JSON.stringify([fixes, tiles, t('s.db.home')]);
+  if (key === homeKey) return;
+  homeKey = key;
+  $('homeBody').replaceChildren(
+    h('div', { class: 'card', id: 'homeFixes' }, h('h3', {}, t(fixes.length ? 's.db.attention' : 's.db.allGood')),
+      ...fixes.map(([name, why, href]) => h('div', { class: 'home-fix' }, h('span', {}, h('b', {}, name), h('small', {}, why)), h('a', { class: 'btn sm', href, 'aria-label': t('s.db.fix') + ' · ' + name, style: { color: 'inherit', textDecoration: 'none' } }, t('s.db.fix'))))),
+    h('div', { class: 'home-tiles' }, ...tiles.map(([href, title, sub]) => h('a', { class: 'home-tile', href }, h('b', {}, title), h('span', {}, sub)))));
+}
+// the same panel as the editor's, on Home: loaded the first time Home is opened
+let homeFrame = null, homeReady = false;
+function openHomePreview() {
+  if (homeFrame || !cfg) return;
+  homeFrame = h('iframe', { src: '../panel/?preview=1', title: t('s.pages.livePreview') });
+  const box = $('homePreview'), fit = () => fitPreviewFrame(box, homeFrame, previewViewport(EDITOR_SCREENS.phone));
+  box.append(homeFrame);
+  new ResizeObserver(fit).observe(box);
+  fit();
+}
+
 function refreshIndexStatus() {
   for (const a of document.querySelectorAll('#nav a[data-slug]')) {
     const card = cardBySlug(a.dataset.slug);
-    // the same cards loadInfo hides per system keep their row out: `hidden` for two, an inline display for the third
-    a.classList.toggle('idx-off', !card || card.hidden || card.style.display === 'none');
+    // the same cards loadInfo hides per system keep their row out
+    a.classList.toggle('idx-off', !cardHere(card));
     const st = a.querySelector('.st');
     if (st) { st.textContent = statusText(card); st.classList.toggle('warn', needsSetup(card)); }
   }
-  filterIndex($('idxFilter')?.value || ''); // a value that just changed can decide whether its row still matches
+  renderServices();
+  renderServiceDetail();
+  renderHome();
+  const n = cfg ? serviceCards().filter((c) => cardHere(c) && issuesOf(c).length).length : 0;
+  const badge = $('menuServicesN');
+  if (badge) { badge.hidden = !n; badge.textContent = String(n); badge.title = t('s.db.attention'); }
 }
 function cardBySlug(slug) { return generalCards().find((c) => c.dataset.slug === slug) || null; }
-function areaTitle(id) { const area = AREAS.find((a) => a.id === id); return area ? t(area.key) : ''; }
 
-// #s/<area>/<setting> is one setting, #s/<area> its first one, and every other hash a whole section (as before)
+// #s/<area>/<setting> is one setting, #s/<area> its first one, and every other hash a whole section (as before).
+// Control Deck is one long card: a third part names the group of it to show, and without one it is shown whole.
 function currentRoute() {
   const parts = (location.hash || '#pages').slice(1).split('/').filter(Boolean);
-  if (parts[0] !== 's') return { legacy: parts[0] || 'pages', area: '', slug: '' };
-  const here = (c) => !c.hidden && c.style.display !== 'none';
+  if (parts[0] !== 's') return { legacy: document.getElementById(parts[0])?.tagName === 'SECTION' ? parts[0] : 'pages', area: '', slug: '' };
   // an area or a setting this build does not have, or one only another system has, opens what is here instead of an
   // empty pane: a stale bookmark and a typed address behave the same as one the page still knows
-  const area = AREAS.some((a) => a.id === (parts[1] || 'layout')) ? (parts[1] || 'layout') : 'layout';
-  const first = generalCards().find((c) => c.dataset.area === area && here(c));
-  const asked = parts[2] ? generalCards().find((c) => c.dataset.area === area && c.dataset.slug === parts[2] && here(c)) : null;
-  return { legacy: '', area, slug: asked ? parts[2] : (area === 'layout' ? '' : (first?.dataset.slug || '')) };
+  if (!AREAS.includes(parts[1])) return { legacy: 'pages', area: '', slug: '' };
+  const list = generalCards().filter((c) => c.dataset.area === parts[1] && cardHere(c));
+  const asked = parts[2] ? list.find((c) => c.dataset.slug === parts[2]) : null;
+  const card = asked || list[0];
+  if (!card) return { legacy: 'pages', area: '', slug: '' };
+  return { legacy: '', area: parts[1], slug: card.dataset.slug, part: card.dataset.slug === 'control' && DECK_PARTS.some(([id]) => id === parts[3]) ? parts[3] : '' };
 }
 
 function indexRow(href, slug, title) {
@@ -11127,140 +11576,196 @@ function indexRow(href, slug, title) {
   return a;
 }
 
-function indexGroup(id, title, more = false) {
-  const items = h('div', { class: 'idx-links', id: 'idx-links-' + id });
-  const toggle = h('button', { type: 'button', class: more ? 'idx-sub' : 'idx-title',
-    id: 'idx-toggle-' + id, 'aria-controls': items.id }, title);
-  toggle.addEventListener('click', () => {
-    const query = $('idxFilter')?.value || '';
-    const open = toggle.getAttribute('aria-expanded') !== 'false';
-    if (revealedIndexGroup === id) revealedIndexGroup = '';
-    setIndexCollapsed(id, open);
-    filterIndex(query);
-  });
-  const group = h('div', { class: more ? 'idx-rest' : 'idx-group' }, toggle, items);
-  group.dataset.area = id;
-  return { group, items };
+function buildMenu() {
+  $('menuList').replaceChildren(...MENUS.map((m) => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); path.setAttribute('d', m.d); svg.append(path);
+    return h('a', { href: m.href, 'data-menu': m.id }, svg, h('span', { class: 'nm' }, menuTitle(m)), m.id === 'services' ? h('span', { class: 'menu-n', id: 'menuServicesN', hidden: true }) : null);
+  }));
+  $('autoTabs').replaceChildren(...['rules', 'shortcuts', 'webhooks'].map((id) => h('a', { href: '#' + id }, t('s.nav.' + id))));
 }
 
-// keepView: a save or a language change draws the list again, and a reader in the list keeps their focus and scroll
+// keepView: a save or a language change draws the lists again, and a reader in a list keeps their focus and scroll
 function buildIndex({ keepView = false } = {}) {
   const host = $('idxList');
   if (!host) return;
-  const query = $('idxFilter')?.value || '';
-  const nav = $('nav');
-  const focusedIndex = host.contains(document.activeElement) ? document.activeElement : null;
-  const focusedHref = focusedIndex?.getAttribute('href');
-  const focusedId = focusedIndex?.id;
-  const navTop = nav ? nav.scrollTop : 0;
+  const nav = $('nav'), navTop = nav.scrollTop;
+  const active = document.activeElement?.closest?.('#nav, #menu, #autoTabs') ? document.activeElement : null;
+  const within = active && '#' + active.closest('nav').id, href = active?.getAttribute('href');
   for (const card of generalCards()) card.dataset.slug = slugOf(card);
-  host.textContent = '';
-  for (const area of AREAS) {
-    const { group, items } = indexGroup(area.id, t(area.key));
-    if (area.id === 'layout') {
-      for (const id of LAYOUT_ROWS) items.append(indexRow('#' + id, '', t('s.nav.' + id)));
-      items.append(guideIndexRow());
-    } else {
-      for (const card of generalCards().filter((c) => c.dataset.area === area.id)) {
-        const row = indexRow('#s/' + area.id + '/' + card.dataset.slug, card.dataset.slug, cardTitle(card));
-        // names a card's heading leaves out (the tools a shared card covers) still find it
-        if (card.dataset.keywords) row.dataset.keywords = card.dataset.keywords.toLowerCase();
-        items.append(row);
-      }
-    }
-    host.append(group);
-  }
-  const { group: rest, items } = indexGroup('more', t('s.idx.more'), true);
-  for (const id of LEGACY_ROWS) items.append(indexRow('#' + id, '', t('s.nav.' + id)));
-  host.append(rest);
+  buildMenu();
+  const cards = generalCards();
+  const rowOf = (card) => indexRow(cardHref(card), card.dataset.slug, cardTitle(card));
+  const place = (c) => { const i = PHONE_ORDER.indexOf(c.dataset.slug); return i < 0 ? PHONE_ORDER.length : i; };
+  const lists = {
+    deck: DECK_PARTS.map(([id, key]) => indexRow('#s/system/control/' + id, '', t(key))),
+    phone: cards.filter((c) => menuOfCard(c) === 'phone').sort((a, b) => place(a) - place(b)).map(rowOf),
+    settings: [indexRow('#dashboard', '', t('s.db.themeLang')), guideIndexRow(), ...cards.filter((c) => menuOfCard(c) === 'settings').map(rowOf),
+      indexRow('#advanced', '', t('s.nav.advanced')), indexRow('#general', '', t('s.nav.general'))],
+  };
+  host.replaceChildren(...Object.entries(lists).map(([id, rows]) => h('div', { class: 'idx-group', 'data-menu': id }, ...rows)));
+  servicesKey = homeKey = '';
   refreshIndexStatus();
-  filterIndex(query);
   markIndex({ reveal: !keepView });
   if (keepView) {
-    if (nav) nav.scrollTop = navTop;
-    const focus = focusedId ? $(focusedId) : [...host.querySelectorAll('a')].find((a) => a.getAttribute('href') === focusedHref);
-    focus?.focus({ preventScroll: true });
+    nav.scrollTop = navTop;
+    if (href) [...document.querySelectorAll(within + ' a')].find((a) => a.getAttribute('href') === href)?.focus({ preventScroll: true });
   }
+}
+
+/** The Control Deck card shows one group of its settings, or all of them. */
+function applyDeckPart() {
+  const r = currentRoute(), part = !r.legacy && r.slug === 'control' ? r.part : '';
+  for (const el of $('controlSettings').children) el.classList.toggle('part-off', !!part && el.dataset.part !== 'all' && el.dataset.part !== part);
+  if (part === 'ids') $('controlSettings').querySelector('[data-part="ids"]')?.setAttribute('open', '');
 }
 
 // one open setting at a time, so the whole list stays visible while you work on it
 function applyFocus(route, keepFocus) {
   document.body.classList.toggle('solo', !!route);
   for (const card of generalCards()) card.classList.toggle('solo-off', !!route && card.dataset.slug !== route.slug);
+  applyDeckPart();
+  renderServiceDetail();
   const crumb = $('crumb');
   if (!crumb) return;
   const card = route ? cardBySlug(route.slug) : null;
   crumb.hidden = !route;
-  crumb.replaceChildren(...(route
-    ? [h('span', {}, areaTitle(route.area)), h('span', { style: { opacity: '.5' } }, ' › '), h('b', {}, card ? cardTitle(card) : '')]
-    : []));
+  if (card) {
+    const menu = MENUS.find((m) => m.id === menuOfCard(card));
+    const part = route.part && DECK_PARTS.find(([id]) => id === route.part);
+    crumb.replaceChildren(h('a', { href: menu.href }, menuTitle(menu)), h('span', { style: { opacity: '.5' } }, ' › '), h('b', {}, part ? t(part[1]) : cardTitle(card)));
+  }
   // keyboard and screen readers land on the setting the address names, not back at the top of the page
   if (card && !keepFocus) { card.tabIndex = -1; card.focus({ preventScroll: true }); }
 }
 
 function markIndex({ reveal = true } = {}) {
-  const r = currentRoute();
-  const open = !r.legacy && r.area !== 'layout' ? r.slug : (r.legacy || 'pages');
-  let row = null;
-  document.querySelectorAll('#nav a').forEach((a) => {
-    const current = r.legacy || r.area === 'layout' ? a.dataset.section === open : a.dataset.slug === open;
-    a.classList.toggle('on', current);
-    if (current) { a.setAttribute('aria-current', 'page'); row = a; } else a.removeAttribute('aria-current');
-  });
-  if (row && reveal) {
-    const group = row.closest('[data-area]');
-    const query = $('idxFilter')?.value || '';
-    // also while filtering: the filter keeps its matches visible, and the right area is open once it clears
-    const area = group && collapsedIndexGroups.has(group.dataset.area) ? group.dataset.area : '';
-    if (area !== revealedIndexGroup) { revealedIndexGroup = area; filterIndex(query); }
-    if (!row.hidden && !row.closest('[hidden]')) revealIndexRow(row);
+  const r = currentRoute(), menu = menuOfRoute(r);
+  const mark = (a, on) => { a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); };
+  for (const a of document.querySelectorAll('#menuList a')) {
+    mark(a, a.dataset.menu === menu);
+    if (a.dataset.menu === menu && reveal && $('menu').scrollWidth > $('menu').clientWidth) {
+      const box = $('menu').getBoundingClientRect(), b = a.getBoundingClientRect();
+      if (b.left < box.left || b.right > box.right) $('menu').scrollLeft += b.left - box.left - 8;
+    }
   }
+  for (const a of document.querySelectorAll('#autoTabs a')) mark(a, a.getAttribute('href') === '#' + r.legacy);
+  $('autoTabs').hidden = menu !== 'automations';
+  let row = null;
+  for (const group of document.querySelectorAll('#nav .idx-group')) group.hidden = group.dataset.menu !== menu;
+  document.querySelector('.layout').classList.toggle('with-nav', ['deck', 'phone', 'settings'].includes(menu));
+  for (const a of document.querySelectorAll('#nav a')) {
+    const on = r.legacy ? a.dataset.section === r.legacy : r.part ? a.getAttribute('href') === '#s/system/control/' + r.part : a.dataset.slug === r.slug;
+    mark(a, on);
+    if (on) row = a;
+  }
+  if (row && reveal) revealIndexRow(row);
 }
-// The list is taller than the window and scrolls in its own column: the row that just opened is brought back into it,
-// so opening a setting near the bottom does not leave the reader looking at the top of a list that no longer says where
-// they are. The window itself does not move: that is the setting's own scroll.
+// The list can be taller than the window and scrolls in its own column: the row that just opened is brought back into it.
+// The window itself does not move: that is the setting's own scroll.
 function revealIndexRow(row) {
   const nav = $('nav');
   if (!nav || nav.scrollHeight <= nav.clientHeight) return;
-  // the row's place inside the column, from the boxes: offsetTop measures against whichever ancestor is positioned, and
-  // the column is not positioned when it is stacked
-  const navBox = nav.getBoundingClientRect();
-  const pad = 8, top = row.getBoundingClientRect().top - navBox.top + nav.scrollTop, bottom = top + row.offsetHeight;
+  const pad = 8, top = row.getBoundingClientRect().top - nav.getBoundingClientRect().top + nav.scrollTop, bottom = top + row.offsetHeight;
   if (top - pad < nav.scrollTop) nav.scrollTop = Math.max(0, top - pad);
   else if (bottom + pad > nav.scrollTop + nav.clientHeight) nav.scrollTop = bottom + pad - nav.clientHeight;
 }
 
-function filterIndex(query) {
-  const needle = (query || '').trim().toLowerCase();
-  let shown = 0;
-  document.querySelectorAll('#idxList .idx-group, #idxList .idx-rest').forEach((group) => {
-    let visible = 0;
-    const toggle = group.firstElementChild;
-    // an area's name matches only from the start of one of its words, so "on" doesn't list every Connections row
-    const matchesGroup = !needle || (toggle.textContent || '').toLowerCase().split(/\s+/).some((w) => w.startsWith(needle));
-    group.querySelectorAll('a').forEach((a) => {
-      // a row the page keeps off this system matches nothing, whatever it says
-      const hit = !a.classList.contains('idx-off') && (matchesGroup || (a.textContent || '').toLowerCase().includes(needle)
-        || (a.dataset.keywords || '').includes(needle));
-      a.hidden = !hit;
-      if (hit) visible++;
-    });
-    group.hidden = visible === 0;
-    const expanded = !!needle || group.dataset.area === revealedIndexGroup || !collapsedIndexGroups.has(group.dataset.area);
-    // Keep matches open during search and preserve the manual state for when the filter clears.
-    toggle.setAttribute('aria-expanded', String(expanded));
-    toggle.disabled = !!needle;
-    group.querySelector('.idx-links').hidden = !expanded;
-    shown += visible;
+/* ---------- the search over settings, services, pages, rules, shortcuts and widgets ---------- */
+let searchHits = [], searchAt = -1;
+const SEARCH_MAX = 30;
+/** Everything the page can open, by the words it shows. Only labels are read: a value typed in a field is never listed. */
+function searchEntries() {
+  const out = [], add = (text, where, go) => { const s = (text || '').replace(/\s+/g, ' ').trim(); if (s) out.push({ text: s, where, go }); };
+  const open = (href) => () => { if (location.hash === href) route(); else location.hash = href; };
+  for (const m of MENUS) add(menuTitle(m), '', open(m.href));
+  for (const a of document.querySelectorAll('#autoTabs a')) add(a.textContent, menuTitle(MENUS[3]), open(a.getAttribute('href')));
+  for (const a of document.querySelectorAll('#nav a[data-section], #idxGuide')) {
+    const menu = MENUS.find((m) => m.id === a.closest('[data-menu]').dataset.menu);
+    add(a.querySelector('.nm').textContent, menuTitle(menu), open(a.getAttribute('href')));
+  }
+  for (const card of generalCards().filter(cardHere)) {
+    const title = cardTitle(card), menu = MENUS.find((m) => m.id === menuOfCard(card));
+    add(title, menuTitle(menu), open(cardHref(card)));
+    if (card.dataset.keywords) out.at(-1).also = card.dataset.keywords.toLowerCase();
+    if (card.dataset.slug === 'translations') continue; // its rows are the interface's own words, not settings
+    for (const el of card.querySelectorAll('label, summary, h4')) {
+      if (el.closest('[hidden]') || el.querySelector('label')) continue;
+      const text = [...el.childNodes].filter((n) => n.nodeType === 3 || !n.matches?.('select, input, .switch, .hint')).map((n) => n.textContent).join(' ');
+      add(text, title, () => {
+        open(cardHref(card))();
+        setTimeout(() => {
+          for (let d = el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
+          el.scrollIntoView({ block: 'center' });
+          el.classList.add('gs-hit');
+          setTimeout(() => el.classList.remove('gs-hit'), 2500);
+          (el.control || el.closest('.field')?.querySelector('input, select, textarea'))?.focus({ preventScroll: true });
+        }, 60);
+      });
+    }
+  }
+  (cfg?.pages || []).forEach((p, i) => add(plain(p.title || ''), t('s.nav.pages'), () => { selPage = i; selWidget = -1; open('#pages')(); renderPages(); }));
+  (cfg?.rules || []).forEach((r, i) => add(r.name || ruleSentence(r), t('s.nav.rules'), () => {
+    openRules.add(r); renderRules(); open('#rules')(); setTimeout(() => $('ruleList').children[i]?.scrollIntoView({ block: 'center' }), 60);
+  }));
+  for (const s of cfg?.shortcuts || []) add(plain(s.label || s.id), t('s.nav.shortcuts'), () => { open('#shortcuts')(); setTimeout(() => [...document.querySelectorAll('#deck .key')][cfg.shortcuts.indexOf(s)]?.click(), 60); });
+  for (const d of catalog.widgets) add(d.name, t('s.js.widget'), () => openWidgetType(d));
+  return out;
+}
+function runSearch() {
+  const input = $('globalSearch'), box = $('globalSearchList');
+  const words = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const seen = new Set();
+  searchHits = !words.length ? [] : searchEntries().map((e, order) => {
+    const text = e.text.toLowerCase(), all = text + ' ' + e.where.toLowerCase() + ' ' + (e.also || '');
+    if (!words.every((w) => all.includes(w))) return null;
+    const own = words.every((w) => text.includes(w));
+    return { e, order, score: (text === words.join(' ') ? 0 : text.startsWith(words[0]) ? 1 : own ? 2 : e.also && words.every((w) => e.also.includes(w)) ? 3 : 4) + (e.text.length > 60 ? 1 : 0) };
+  }).filter(Boolean).sort((a, b) => a.score - b.score || a.order - b.order).map((x) => x.e)
+    .filter((e) => { const k = e.text + '\n' + e.where; return !seen.has(k) && seen.add(k); }).slice(0, SEARCH_MAX);
+  searchAt = searchHits.length ? 0 : -1;
+  box.replaceChildren(...(searchHits.length ? searchHits.map((e, i) => h('div', { role: 'option', id: 'gs-' + i, 'aria-selected': String(i === searchAt), onclick: () => pickSearch(i) }, h('span', {}, e.text), h('small', {}, e.where)))
+    : [h('p', { role: 'status' }, t('s.idx.empty'))]));
+  box.scrollTop = 0;
+  showSearch(!!words.length);
+}
+function showSearch(on) {
+  $('globalSearchList').hidden = !on;
+  $('globalSearch').setAttribute('aria-expanded', String(on));
+  if (on && searchAt >= 0) $('globalSearch').setAttribute('aria-activedescendant', 'gs-' + searchAt); else $('globalSearch').removeAttribute('aria-activedescendant');
+}
+function pickSearch(i) {
+  const hit = searchHits[i];
+  if (!hit) return;
+  $('globalSearch').value = '';
+  showSearch(false);
+  hit.go();
+}
+function bindSearch() {
+  const input = $('globalSearch');
+  input.addEventListener('input', runSearch);
+  input.addEventListener('focus', () => { if (input.value.trim()) runSearch(); });
+  input.addEventListener('keydown', (e) => {
+    if (e.isComposing) return;
+    if (e.key === 'Escape') { input.value = ''; showSearch(false); return; }
+    if ($('globalSearchList').hidden) return;
+    if (e.key === 'Enter') { e.preventDefault(); pickSearch(searchAt); return; }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' || !searchHits.length) return;
+    e.preventDefault();
+    const rows = $('globalSearchList').children;
+    rows[searchAt]?.setAttribute('aria-selected', 'false');
+    searchAt = (searchAt + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length;
+    rows[searchAt].setAttribute('aria-selected', 'true');
+    rows[searchAt].scrollIntoView({ block: 'nearest' });
+    showSearch(true);
   });
-  const empty = $('idxEmpty');
-  if (empty) empty.hidden = shown > 0 || !needle;
+  document.addEventListener('pointerdown', (e) => { if (!e.target.closest?.('.gs')) showSearch(false); });
 }
 
 function bindIndex() {
   // a link to a section is handled here: the browser's own jump runs before the section is shown and can stop short under
   // the header. The hash is still set, so Back and Forward keep working through hashchange.
-  $('nav')?.addEventListener('click', (e) => {
+  document.addEventListener('click', (e) => {
     const a = e.target.closest?.('a[href^="#"]');
     if (!a || a.getAttribute('href') === location.hash) return;
     // a modified or non-primary click (open in a new tab or window, download) keeps the browser's own behaviour
@@ -11272,13 +11777,7 @@ function bindIndex() {
     history.pushState(null, '', location.pathname + location.search + a.getAttribute('href'));
     route();
   });
-  const input = $('idxFilter');
-  if (input) {
-    input.addEventListener('input', () => filterIndex(input.value));
-    input.addEventListener('keydown', (e) => { if (e.key === 'Escape') { input.value = ''; filterIndex(''); } });
-  }
-  const clear = $('idxClear');
-  if (clear) clear.addEventListener('click', () => { if (input) { input.value = ''; input.focus(); } filterIndex(''); });
+  bindSearch();
 }
 
 // A save or a language change draws the same setting again, and the reader keeps the place and the field they were in:
@@ -11288,23 +11787,20 @@ function route({ keepView = false } = {}) {
   const askedGuide = location.hash === '#guide';
   if (askedGuide) { history.replaceState(null, '', location.pathname + location.search + '#pages'); guideOpen(); }
   const r = currentRoute();
-  const focused = !r.legacy && r.area !== 'layout';
-  const id = r.legacy || (focused ? 'general' : 'pages');
+  const focused = !r.legacy;
+  const id = r.legacy || 'general';
   document.querySelectorAll('section').forEach((s) => s.classList.toggle('on', s.id === id));
   applyFocus(focused ? r : null, keepView);
   markIndex({ reveal: !keepView });
   if (id === 'webhooks') loadPushed();
-  if (id === 'pages') fillSubKeys();
-  if (focused && !keepView) window.scrollTo(0, 0);
+  if (id === 'pages') { fillSubKeys(); if (cfg) loadStage(); }
+  if (id === 'home') openHomePreview();
   fitLeads();
-  // a section link from the index lands below the header (see the click handler in bindIndex)
-  const sectionLink = !focused && !keepView && !askedGuide && location.hash.length > 1 && r.legacy;
-  if (sectionLink && document.getElementById(id)?.tagName === 'SECTION') {
-    // the layout position, not the box on screen: a section fades in with a short transform (pb-in) that would shift the box
-    const el = document.getElementById(id);
-    let top = 0;
-    for (let n = el; n; n = n.offsetParent) top += n.offsetTop;
-    window.scrollTo(0, Math.max(0, top - $('hdr').getBoundingClientRect().bottom));
+  // a view starts at its top; under a list that stands above it (a narrow window), at the setting that was opened
+  if (!keepView && !askedGuide) {
+    const nav = $('nav').getBoundingClientRect(), main = document.querySelector('main').getBoundingClientRect();
+    const stacked = nav.height && main.top >= nav.bottom && location.hash.length > 1;
+    window.scrollTo(0, stacked ? Math.max(0, main.top + window.scrollY - $('hdr').offsetHeight - 12) : 0);
   }
   if (askedGuide && !$('setupGuide').hidden) $('setupGuide').scrollIntoView({ block: 'nearest' });
 }

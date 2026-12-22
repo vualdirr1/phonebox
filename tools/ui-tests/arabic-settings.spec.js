@@ -33,7 +33,7 @@ test('widget catalog keeps fixed icon spacing in Arabic and preserves the Englis
   }
   await page.locator('#stageSeg [data-v="live"]').click();
   await expect(page.locator('#stageHint')).toContainText('معاينة فعلية للوحة');
-  await page.locator('#langSel').selectOption('en');
+  await page.evaluate(() => { const l = document.getElementById('langSel'); l.value = 'en'; l.dispatchEvent(new Event('change', { bubbles: true })); }); // the picker is on Settings
   await expect(page.locator('#stageHint')).toContainText('The real panel');
   const row = rows.first();
   expect((await row.locator('.pal-ico').boundingBox()).x).toBeLessThan((await row.locator('small').boundingBox()).x);
@@ -57,7 +57,7 @@ test('RTL reordering leaves shortcut labels and commands intact', async ({ page 
 
 test('Arabic rule presets and Webhooks examples preserve their technical values', async ({ page }) => {
   await openSettings(page, 'rules');
-  await expect(page.locator('#rules h3').first()).toHaveText('إضافة قاعدة');
+  await page.locator('#ruleTemplates > summary').click();
   await expect(page.getByRole('button', { name: /بطارية الفأرة/ })).toBeVisible();
   await page.getByRole('button', { name: /تجاوز حد الاستخدام/ }).click();
   await expect(page.locator('#ruleList .rule').last().locator('input[type="number"]').filter({ visible: true }).first()).toHaveValue('80');
@@ -185,13 +185,16 @@ test('Arabic panel keeps controls, measurements and signed temperatures in physi
   await expect(page.locator('.w-weather .wx-desc')).toHaveCSS('direction', 'rtl');
 });
 
-test('the index names itself and puts its filter icon on the right in Arabic', async ({ page }) => {
-  await page.setViewportSize({ width: 780, height: 512 });
-  await openSettings(page, 's/layout');
+test('the list names itself and the search icon is on the right in Arabic', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await openSettings(page, 's/device/display');
   await expect(page.locator('#nav')).toHaveAttribute('aria-label', 'الإعدادات');
-  const icon = await page.locator('.idx-filter .ico').boundingBox();
-  const input = await page.locator('#idxFilter').boundingBox();
-  expect(icon.x, 'the filter icon follows the writing direction').toBeGreaterThan(input.x + input.width / 2);
-  const text = await page.locator('#idxFilter').evaluate((el) => getComputedStyle(el).paddingInlineStart);
-  expect(text, 'and the text starts clear of it').toBe('30px');
+  const icon = await page.locator('.gs .ico').boundingBox();
+  const input = await page.locator('#globalSearch').boundingBox();
+  expect(icon.x, 'the search icon follows the writing direction').toBeGreaterThan(input.x + input.width / 2);
+  const text = await page.locator('#globalSearch').evaluate((el) => parseFloat(getComputedStyle(el).paddingInlineStart));
+  expect(text, 'and the text starts clear of it').toBeGreaterThanOrEqual(30);
+  // the menu is on the right too
+  const menu = await page.locator('#menu').boundingBox();
+  expect(menu.x).toBeGreaterThan(input.x + input.width);
 });

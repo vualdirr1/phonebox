@@ -129,7 +129,7 @@ For automatic USB/Wi-Fi fallback, enable Wi-Fi and connect the phone over USB on
 ### 3. Make it yours
 
 Open <http://127.0.0.1:8765> (or double-click the Windows tray icon). Under **Pages**, choose a template, drag and
-resize widgets, then **Save**. Use **Live preview** to see unsaved edits with live data.
+resize widgets, then **Save**. The panel you edit shows unsaved edits with live data; **Try** lets you use it as on the phone.
 Swipe, tap the page dots or use the phone's volume keys to move between pages.
 
 <details>

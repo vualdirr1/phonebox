@@ -1,6 +1,8 @@
 # Settings redesign: analysis and a staged plan
 
 Status: stage 1 (the widget list, PR 1, #1681), stage 2 (the first-run guide, PR 2, #1699) and stage 3 (the editor's layout, PR 3) are built; stages 4 to 6 are plan.
+Since then the page got a menu of seven parts, a search over everything, Undo and Redo, and an editor that works on the
+live panel; [GUIDE.md](GUIDE.md#layout-editor--settings) describes it. What follows is the analysis from before that.
 This file says what the Settings page does today (measured), what is wrong
 with it, and a sequence of six small pull requests that fix it without a rewrite. Open questions for the owner are in
 [section 8](#8-open-questions). Line numbers are from `main` at `82954ba5` and will drift, so every pointer also names the

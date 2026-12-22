@@ -438,6 +438,8 @@ test('the Sound box shows only on notify rules, and a tick is saved in the rule'
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem('pb-demo-config', JSON.stringify({ night: { enabled: false }, shortcuts: [], display: {}, pages: [{ id: 'p', title: 'P', widgets: [] }],
     rules: [{ id: 'a', name: 'A', when: 'always', then: 'notify', text: 'x' }, { id: 'b', name: 'B', when: 'always', then: 'push', key: 'k' }] })); });
   await page.goto('/settings/#rules');
+  await expect(page.locator('.rule .rule-more')).toHaveCount(2);
+  for (const i of [0, 1]) await page.locator('.rule .rule-more').nth(i).click(); // the rules start closed
   const box = page.locator('.rule').getByRole('checkbox', { name: 'Sound', exact: true });
   await expect(box).toHaveCount(1);
   await expect(box).not.toBeChecked();

@@ -63,7 +63,7 @@ test('a click outside closes the list', async ({ page }) => {
   await settings(page, TWO);
   await page.locator('#openPhonePick').click();
   await expect(page.locator('#openPhoneMenu')).toBeVisible();
-  await page.locator('#hdr h1').click();
+  await page.locator('#phone').click();
   await expect(page.locator('#openPhoneMenu')).toBeHidden();
   await expect(page.locator('#openPhonePick')).toHaveAttribute('aria-expanded', 'false');
 });

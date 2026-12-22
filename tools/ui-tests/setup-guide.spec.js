@@ -166,7 +166,7 @@ test('Skip lasts for the tab, Don\'t show again for the browser, and the index r
   await fake(page); await decided(page);
   await expect(guide(page)).toBeHidden();
   // the index row reopens it, from any section, and leaves the address at Pages
-  await page.goto('/settings/#s/device/display');
+  await page.goto('/settings/#dashboard');
   await expect(page.locator('#pages')).not.toHaveClass(/on/);
   await expect(page.locator('#idxGuide')).toHaveText('Setup guide');
   await fake(page);
@@ -178,13 +178,15 @@ test('Skip lasts for the tab, Don\'t show again for the browser, and the index r
   expect(await page.evaluate(() => localStorage.getItem('pb-guide-done'))).toBe('1');
 });
 
-test('the index row is a plain row of Layout and leaves the Pages row alone', async ({ page }) => {
+test('the index row is a plain row of Settings, and the search finds it', async ({ page }) => {
   await open(page);
-  await expect(page.locator('#idx-links-layout #idxGuide')).toHaveCount(1);
-  await expect(page.locator('#nav a[href="#pages"]')).toHaveCount(1);
-  await expect(page.locator('#nav a[aria-current]')).toHaveCount(1);
-  await page.locator('#idxFilter').fill('setup');
+  await page.goto('/settings/#dashboard');
   await expect(page.locator('#idxGuide')).toBeVisible();
+  await expect(page.locator('#nav a[aria-current]')).toHaveCount(1);
+  await page.locator('#globalSearch').fill('setup guide');
+  await expect(page.locator('#globalSearchList [role="option"]').first()).toContainText('Setup guide');
+  await page.keyboard.press('Enter');
+  await expect(guide(page)).toBeVisible();
 });
 
 test('a connected phone ticks step 1 and the card stays', async ({ page }) => {

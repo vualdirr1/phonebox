@@ -520,15 +520,15 @@ test('Apply JSON fills defaults for a partial config instead of breaking the edi
   await page.locator('input[data-bind="night.brightness"]').fill('0.1');
   await expect(page.locator('#nbv')).toHaveText('10%');
   await page.locator('input[data-bind="display.showSeconds"]').setChecked(false, { force: true });
-  await page.locator('a[href="#advanced"]').click();
+  await page.evaluate(() => { location.hash = '#advanced'; });
   await page.locator('#json').fill('{"display": {"theme": "midnight"}}');
   await page.locator('#applyJson').click();
   await expect(page.locator('#jsonErr')).toHaveText('');
   // the fragment has no pages array: defaults keep renderPages working — the empty list still shows its buttons
-  await page.locator('a[href="#pages"]').click();
+  await page.locator('#menu a[href="#pages"]').click();
   await expect(page.locator('#pageTabs button', { hasText: 'New page' })).toBeVisible();
   // and the form keeps answering: the night screen slider read its (defaulted) section without throwing
-  await page.locator('a[href="#general"]').click();
+  await page.evaluate(() => { location.hash = '#general'; });
   await expect(page.locator('#nbv')).toHaveText('2%'); // the agent's NightConfig default, not NaN%
   await expect(page.locator('input[data-bind="display.showSeconds"]')).toBeChecked(); // DisplayConfig.ShowSeconds
 });
@@ -541,7 +541,7 @@ test('Apply JSON gives pasted widgets a valid grid position', async ({ page }) =
   await page.locator('#json').fill('{"pages": [{"id": "p", "title": "P", "widgets": [{"id": "w1", "type": "clock"}]}]}');
   await page.locator('#applyJson').click();
   await expect(page.locator('#jsonErr')).toHaveText('');
-  await page.locator('a[href="#pages"]').click();
+  await page.locator('#menu a[href="#pages"]').click();
   const wb = page.locator('#canvas .wb');
   await expect(wb).toHaveCount(1);
   // a positionless clock takes its catalog default size at the top-left cell instead of an invalid gridArea

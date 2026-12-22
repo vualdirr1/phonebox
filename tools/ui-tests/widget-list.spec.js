@@ -16,6 +16,8 @@ async function open(page, { pages = [PAGE], language = 'en', screen = 'phone', r
   }, { pages, language, screen, recent, display });
   await page.goto('/settings/#pages');
   await expect(page.locator('#palette .pal').first()).toBeVisible();
+  // the canvas takes its place over the live panel once that panel has drawn the page: a drop aims at where it is then
+  await expect(page.locator('#canvas')).toHaveClass(/\bover\b/);
 }
 
 const names = (page) => page.locator('#palette .pal b').allTextContents();

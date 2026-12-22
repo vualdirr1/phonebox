@@ -67,14 +67,14 @@ test('Settings: both session switches are off by default and save where they bel
   await minimax.evaluate((el) => { el.checked = true; el.dispatchEvent(new Event('change')); });
   expect(await page.evaluate(() => [cfg.zcode?.sessions, cfg.minimaxCode?.sessions])).toEqual([true, true]);
 });
-test('Settings: the index filter finds the AI sessions card by zcode and by MiniMax Code', async ({ page }) => {
+test('Settings: the search finds the AI sessions card by zcode and by MiniMax Code', async ({ page }) => {
   await page.goto('/settings/#s/ai');
-  const row = page.locator('#nav a[data-keywords*="zcode"]');
-  await expect(row).toHaveCount(1);
+  const name = await page.locator('#general .card[data-keywords*="zcode"] h3').first().textContent();
+  const row = page.locator('#globalSearchList [role="option"]', { hasText: name.trim() }).first();
   for (const query of ['zcode', 'MiniMax Code']) {
-    await page.locator('#idxFilter').fill(query);
+    await page.locator('#globalSearch').fill(query);
     await expect(row).toBeVisible();
   }
-  await page.locator('#idxFilter').fill('zzzz');
-  await expect(row).toBeHidden();
+  await page.locator('#globalSearch').fill('zzzz');
+  await expect(row).toHaveCount(0);
 });

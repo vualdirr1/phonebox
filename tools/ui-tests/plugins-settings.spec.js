@@ -578,7 +578,7 @@ test('the live preview draws the widget of a plugin that is on, and says so for 
   const placed = { id: 'w1', type: 'plugin:weather-station:outdoor', x: 0, y: 0, w: 6, h: 4, options: {} };
   await open(page, { pages: [{ id: 'p1', title: 'One', widgets: [placed] }], plugins: [entry('on', summary())] });
   await page.evaluate(() => { location.hash = '#pages'; });
-  await page.locator('#stageSeg button', { hasText: 'Live preview' }).click();
+  await page.locator('#stageSeg button', { hasText: 'Try' }).click();
   const preview = page.frameLocator('#previewBox iframe');
   const inner = preview.locator('.w-plugin iframe.plugin-frame').first().contentFrame().locator('iframe').contentFrame();
   await expect(inner.locator('#t')).toHaveText('preview-ready', { timeout: 20000 });

@@ -405,7 +405,7 @@ test('a widget title typed in Turkish uses Turkish capitals', async ({ page }) =
 test('the saved Japanese preference reaches the settings and the phone panel', async ({ page }) => {
   await page.goto('/settings/#general');
   await expect(page.locator('#save')).toBeDisabled();
-  await page.locator('#langSel').selectOption('ja');
+  await page.locator('#displayLangSel').selectOption('ja');
   await expect(page.locator('#save')).toHaveText('保存');
   await page.locator('#save').click();
   await expect(page.locator('#save')).toBeDisabled();
@@ -469,7 +469,7 @@ test('Arabic reads right to left without moving saved widget coordinates', async
 test('Arabic settings wraps a long adb path and localizes the appearance defaults', async ({ page }) => {
   await page.setViewportSize({ width: 1120, height: 780 });
   await page.goto('/settings/#general');
-  await page.locator('#langSel').selectOption('ar');
+  await page.locator('#displayLangSel').selectOption('ar');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('#appearanceSettings output').first()).toHaveText('تلقائي');
   const fits = await page.locator('#adbFound').evaluate((hint) => {
@@ -683,13 +683,13 @@ test('the shortcut delete button is localized in Arabic without changing its Eng
   await expect(deleteButton).toHaveAccessibleName('Delete');
   const shortcut = page.locator('#deck .key:not(.add) .kl').first();
   const label = await shortcut.textContent();
-  await page.locator('#langSel').selectOption('ar');
+  await page.evaluate(() => { const l = document.getElementById('langSel'); l.value = 'ar'; l.dispatchEvent(new Event('change', { bubbles: true })); }); // the picker is on Settings
   await expect(deleteButton).toHaveAccessibleName('حذف');
   await expect(shortcut).toHaveText(label);
   await page.evaluate(() => { location.hash = '#webhooks'; });
   const pushedDelete = page.locator('#whItems button').first();
   await expect(pushedDelete).toHaveAccessibleName('حذف');
-  await page.locator('#langSel').selectOption('en');
+  await page.evaluate(() => { const l = document.getElementById('langSel'); l.value = 'en'; l.dispatchEvent(new Event('change', { bubbles: true })); }); // the picker is on Settings
   await expect(pushedDelete).toHaveAccessibleName('Delete');
 });
 

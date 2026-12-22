@@ -3,6 +3,7 @@ const { test, expect } = require('@playwright/test');
 test('the night preset only runs while the rule is active', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/settings/#rules');
+  await page.locator('#ruleTemplates > summary').click();
   await page.locator('#rulePresets button', { hasText: 'Away → night screen' }).click();
   const rule = page.locator('#ruleList .rule').last();
   await expect(rule.getByRole('button', { name: 'Test', exact: true })).toHaveCount(0);

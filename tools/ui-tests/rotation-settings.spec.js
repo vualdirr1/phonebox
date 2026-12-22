@@ -3,8 +3,7 @@ const { test, expect } = require('@playwright/test');
 // Rotation page picker: enabling needs two runnable pages, subsets persist,
 // and shrinking below two while on is refused.
 async function general(page) {
-  await page.goto('/settings/');
-  await page.getByRole('link', { name: 'General' }).click();
+  await page.goto('/settings/#general');
   await expect(page.locator('#rotationPages')).toBeVisible();
 }
 

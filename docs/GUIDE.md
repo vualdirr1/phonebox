@@ -8,7 +8,7 @@
 
 Set corner radius, widget spacing, inner padding, page padding, borders and shadows in **Settings → General →
 Appearance**. Choose Original, Rounded cards, Flat, Content only or Seamless panel, then customize individual values.
-Pages and individual widgets can override global defaults. Live preview shows unsaved changes before Save.
+Pages and individual widgets can override global defaults. The panel in **Screen** shows unsaved changes before Save.
 Existing layouts keep their original appearance. See the [appearance guide](APPEARANCE.md).
 
 **OLED burn-in protection** (since 0.9.9), under **Settings → General → OLED burn-in protection**:
@@ -753,16 +753,24 @@ Double-click the tray icon on Windows (or open <http://127.0.0.1:8765>):
 
 <p align="center"><img src="screenshots/settings-editor.png" width="900" alt="The layout editor"></p>
 
-The index on the left lists every setting once, grouped into **Layout**, **Widgets & data**, **Connections**, **Device**,
-**AI agents** and **System**. Opening one shows only that setting, under its area and name, so the list stays on screen
-instead of one page of every card in the section. **Filter settings** matches area names, setting names and the values they show,
-so typing `off` keeps every entry that says Off. An entry with one value to report states it on the right while it is
-closed, so you can see what is on and what was never set without opening anything. **All sections** at the bottom of the
-list still opens Webhooks, the whole General section and Advanced; a link such as
-`http://127.0.0.1:8765/settings/#s/device/night` opens one setting directly, and `#general` keeps working as before.
-Select an area heading to collapse or expand its rows. The browser remembers which areas you close. Filtering shows
-matches inside those areas, and opening a setting by its link expands its area. Save still applies changes across every
-section.
+The menu on the left splits the page into seven parts:
+
+- **Home**: what needs attention (a service that reports an error, a setting that lacks something), shortcuts to the other
+  parts, and the panel as the phone shows it.
+- **Screen**: the pages of the phone and their widgets, edited on the live panel.
+- **Services**: where the widgets get their data (weather, calendars, Home Assistant, printers, AI agents and so on), the
+  ones that need attention first, then the ones in use, then the rest. Opening one shows its settings and the widgets that
+  use it. A number next to **Services** in the menu counts the ones that need attention.
+- **Automations**: [Rules](#rules), Shortcuts and Webhooks. A rule is one line that says what it does; the arrow opens it.
+- **Control Deck**: Spotify and Plex, audio and radio, control bindings, profiles and what the phone may do.
+- **Phone**: the phones and their display, appearance, night mode, battery care and the like.
+- **Settings**: the theme and language of this page, the setup guide, the connection, plugins, updates, Advanced and
+  **General**, which shows every card of the page at once.
+
+The search at the top finds settings, services, pages, rules, shortcuts and widgets by name; the arrow keys and Enter open
+a result. **Undo** and **Redo** (`Ctrl+Z`, `Ctrl+Shift+Z`) step through the changes made since the last save, **Revert**
+drops them all, and **Save** applies the changes of every part. A link such as
+`http://127.0.0.1:8765/settings/#s/device/night` opens one setting directly.
 
 - **Setup guide**: on a computer with no phone connected yet and the shipped pages, a **Set up PhoneBox** card sits above
   the page tabs: connect the phone (the USB state live, or **Turn on Wi-Fi pairing**, which asks first, then switches
@@ -771,7 +779,7 @@ section.
   (once, never a second copy) and switches the others off. Nothing is deleted, so another look or **Keep the standard
   pages** brings the old ones back with their edits; looks are offered only while the pages are the shipped ones or the
   last look's. **Skip** hides the card for this browser tab, **Don't show again** for good, and **Setup guide** under
-  **Layout** in the index opens it again.
+  **Settings** opens it again.
 - **Pages**: add pages from templates, reorder, show/hide, export and import them as files, choose how long each page
   may stay before the panel goes home; arrange widgets on a phone-sized canvas (drag to move, drag
   the corner to resize) and set their options. The widget list is grouped by category and searched by words in any
@@ -781,10 +789,11 @@ section.
   spot, or drag it onto the canvas to place it on the cell you drop it on (it moves in at an edge, shrinks toward its
   minimum size when it has to, and is refused on a taken cell). `/` jumps to the search; the arrow keys move over the list.
   Drop a widget onto another of the same size to swap their positions.
-  The canvas comes first: above it a single row holds the page's icon, name, **Shown** and **Home page**, and **Page settings**
+  The panel comes first, and its widgets are moved and resized right on it: above it a single row holds the page's icon, name, **Shown** and **Home page**, and **Page settings**
   opens the rest (move the page, **Replace with template**, duplicate, export, **Clear**, delete, **Back home after**, the
-  photo background and the page appearance). Below the canvas the inspector and the widget list sit side by side, the list
-  staying in view next to a long inspector. The page tabs scroll in their own box when there are many.
+  photo background and the page appearance). The pages are listed below the panel, each with a small map of its widgets.
+  In a wide window one box beside the panel holds the widget list, the options of the widget you click, or the page
+  settings; close the options to get the list back. In a narrow window they stand below the panel.
   **Landscape** and **Upright** switch the canvas between the two ways the phone can be held. Upright, a page is
   packed automatically from its landscape layout, as the panel does it; move or resize a widget there and the page
   gets an upright layout of its own (6 × 12), which a phone or tablet held upright uses as it is. In a custom
@@ -799,7 +808,8 @@ section.
   **General → Display → Orientation** controls whether the phone stays in landscape or portrait, or switches layouts as
   its display rotates. Each phone follows its own screen, keeping the current page when it rotates.
   Older PhoneBox apps ignore the new visibility setting and can show an orientation-only widget on both screens.
-  **Live preview** swaps the canvas for the real panel with your unsaved changes and live data.
+  **Try** lets you tap and swipe the panel as on the phone, with your unsaved changes and live data; **Edit** goes back to
+  moving widgets.
 - **Rules**: automations, see [Rules](#rules).
 - **Shortcuts**: add, edit, reorder and test keys (label, emoji, colour). A key runs a program, presses a key
   combination (`ctrl+shift+m`), types text or runs a macro (keys, text, waits, a page on the phone, other shortcuts). A
