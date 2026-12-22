@@ -62,7 +62,9 @@ html { scroll-padding-top: var(--hdr-h, 61px); }
 .ico.m { margin-inline-end: 0.35em; }
 .icon-btn:disabled { opacity: .3; cursor: default; }
 
-.layout { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: var(--sp-6); max-width: 1400px; margin: 0 auto; padding: var(--sp-6); }
+/* the index sits at the window's edge and Pages takes all the width; the other sections keep a readable line length */
+.layout { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: var(--sp-6); padding: var(--sp-6); }
+main > section:not(#pages) { max-width: 1040px; }
 nav { position: sticky; top: 76px; align-self: start; display: flex; flex-direction: column; gap: 2px; }
 nav a { padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); color: var(--text); text-decoration: none; }
 nav a:hover { background: var(--panel-2); }
@@ -146,7 +148,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 #pageEditor.live .layout-hint { display: none; }
 .preview { position: relative; aspect-ratio: 780 / 360; overflow: hidden; border-radius: 10px; background: #000; }
 .preview iframe { position: absolute; left: 0; top: 0; width: 780px; height: 360px; border: 0; transform-origin: 0 0; }
-.phone { width: 100%; max-width: 860px; padding: 14px 18px; border-radius: 28px; background: #06080b; border: 1px solid #22262e; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+/* as wide as the editor, but never so tall that the page runs out of the window */
+.phone { position: relative; width: 100%; max-width: max(560px, min(1400px, calc((100vh - 330px) * 2.2))); padding: 14px 18px; border-radius: 28px; background: #06080b; border: 1px solid #22262e; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
 /* Match the panel's saved grid coordinates regardless of the interface language. */
 [dir="rtl"] .canvas, [dir="rtl"] .mini { direction: ltr; }
 [dir="rtl"] .canvas > *, [dir="rtl"] .mini > * { direction: rtl; }
@@ -164,6 +167,19 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 @container (max-height: 52px) { .wb small { display: none; } }
 @container (max-height: 36px) { .wb b { display: none; } }
 .rz { position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; background: linear-gradient(135deg, transparent 50%, var(--accent) 50%); border-bottom-right-radius: 8px; opacity: .7; }
+#pageEditor.live .canvas-wrap { margin-bottom: 14px; }
+/* Live preview, Edit: the layout grid lies over the real panel (alignLiveCanvas), see-through, so the same drags work on
+   it. .over is set only while the panel shows the page being edited; without it the tiles stay opaque. */
+#pageEditor.live .canvas { position: absolute; z-index: 1; }
+.canvas.over .cell { background: none; }
+.canvas.over .cell.drop-ok { background: color-mix(in srgb, var(--accent) 38%, transparent); }
+.canvas.over .cell.drop-no { background: color-mix(in srgb, var(--danger) 30%, transparent); }
+.canvas.over .wb { background: none; border-color: transparent; }
+.canvas.over .wb-in { visibility: hidden; }
+.canvas.over .wb:hover { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+.canvas.over .wb.sel { border-color: var(--accent); }
+.canvas.over .wb:active { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.canvas.over .rz { width: 20px; height: 20px; }
 .ed-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
 .palette { display: grid; grid-template-columns: 1fr; gap: 2px; max-height: 620px; overflow-y: auto; }
 /* the widget list stays in view beside a long inspector, and scrolls inside its own box instead of stretching the page */
@@ -293,6 +309,18 @@ table.items { width: 100%; border-collapse: collapse; font-size: 13px; }
 .tbl-scroll { max-width: 100%; overflow-x: auto; }
 table.items td { border-top: 1px solid var(--line); padding: 6px 8px; vertical-align: middle; }
 table.items td.val { font-family: Consolas, monospace; font-size: 12px; max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a wide window: the widget's options stand beside the page instead of below it, and the widget list goes under the page.
+   The last row is flexible, so a long inspector does not push the rows on its left apart. */
+@media (min-width: 1720px) {
+  #pageEditor { display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto auto auto auto 1fr; column-gap: 16px; align-items: start; }
+  #pageEditor > * { grid-column: 1; min-width: 0; }
+  #peRest, .ed-cols { display: contents; }
+  #peRest > .layout-hint, #palCard { grid-column: 1; }
+  #inspector { grid-column: 2; grid-row: 1 / -1; position: sticky; top: calc(var(--hdr-h, 61px) + 15px); max-height: calc(100vh - var(--hdr-h, 61px) - 140px); overflow-y: auto; overscroll-behavior: contain; }
+  .pal-card { position: static; max-height: none; }
+  .pal-card > .palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); align-content: start; max-height: 560px; }
+  .pal-card .palette > :not(.pal) { grid-column: 1 / -1; }
+}
 @media (max-width: 1100px) {
   .pages-layout, .ed-cols { grid-template-columns: 1fr; } #pageTabs { position: static; } .ptab-list { max-height: 40vh; }
 }
@@ -835,6 +863,10 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
           <div id="stage">
             <div class="stage-bar">
               <div class="seg" id="stageSeg"><button data-v="layout" class="on" data-i18n="s.pages.layout">Layout</button><button data-v="live" data-i18n="s.pages.livePreview">Live preview</button></div>
+              <div class="seg" id="liveSeg" role="group" aria-label="Live preview" data-i18n-aria="s.pages.livePreview" hidden>
+                <button type="button" data-live="edit" class="on" data-i18n="s.pages.liveEdit">Edit</button>
+                <button type="button" data-live="try" data-i18n="s.pages.liveTry">Try</button>
+              </div>
               <div class="seg" id="screenSeg" role="group" aria-label="Screen">
                 <button type="button" data-screen="phone" class="on" data-i18n="s.pages.screen.phone">Phone</button>
                 <button type="button" data-screen="tablet" data-i18n="s.pages.screen.tablet">Tablet</button>
@@ -2084,6 +2116,7 @@ codex</pre>
 <script src="../panel/locale-zz-game-keys.js"></script>
 <script src="../panel/locale-zz-setup-guide.js"></script>
 <script src="../panel/locale-zz-editor-layout.js"></script>
+<script src="../panel/locale-zz-live-editor.js"></script>
 <script src="../panel/locale-zz-sonix.js"></script>
 <script src="../panel/locale-zz-vgn.js"></script>
 <script src="../panel/locale-zz-linux-receivers.js"></script>
@@ -3044,13 +3077,23 @@ function renderPageEditor() {
 // layout you are editing. The iframe is created once and only hidden, so it does not reload while you edit.
 let stageMode = 'layout', previewFrame = null, previewReady = false, previewTimer = 0;
 try { stageMode = localStorage.getItem('pb-stage') === 'live' ? 'live' : 'layout'; } catch (_) {}
+// In the live preview, Edit puts the layout grid over the panel (a click selects a widget, a drag moves or resizes it);
+// Try leaves the panel alone, so it is touched like the phone.
+let liveEdit = true, liveGrid = null;
+try { liveEdit = localStorage.getItem('pb-live-mode') !== 'try'; } catch (_) {}
 
 function setStage(mode) {
   stageMode = mode;
   try { localStorage.setItem('pb-stage', mode); } catch (_) {}
   for (const b of $('stageSeg').children) b.classList.toggle('on', b.dataset.v === mode);
   const live = mode === 'live';
-  $('canvas').hidden = live;
+  $('canvas').hidden = live && !liveEdit;
+  $('liveSeg').hidden = !live;
+  for (const b of $('liveSeg').children) {
+    const on = (b.dataset.live === 'edit') === liveEdit;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+  }
   $('previewBox').hidden = !live;
   $('pageEditor').classList.toggle('live', live);
   const device = $('stage').querySelector('.preview-device');
@@ -3064,14 +3107,60 @@ function setStage(mode) {
     new ResizeObserver(fitPreview).observe($('previewBox'));
     fitPreview();
   }
+  alignLiveCanvas();
   if (live) queuePreview();
+}
+
+// The panel's grid can change on its own (it redraws after a turn of the screen or a theme's font arrives).
+const liveGridObserver = new ResizeObserver(() => alignLiveCanvas());
+
+/** The grid of the page being edited, when the live panel is showing it (a page that is not shown has none there). */
+function livePanelGrid() {
+  const page = cfg && curPage(), doc = previewReady ? previewFrame?.contentDocument : null;
+  if (!page || !doc || page.enabled === false) return null;
+  const width = doc.documentElement.clientWidth;
+  for (const sec of doc.querySelectorAll('.page')) {
+    if (sec.dataset.id !== String(page.id)) continue;
+    const r = sec.getBoundingClientRect();
+    if (Math.abs(r.left) < width / 2) return sec.querySelector(':scope > .grid'); // pages not saved yet share the id "undefined"
+  }
+  return null;
+}
+
+/** Live preview, Edit: lays the layout grid exactly over the panel's own grid, whatever its theme, padding or screen. */
+function alignLiveCanvas() {
+  const canvas = $('canvas'), box = $('previewBox'), style = canvas.style;
+  const editing = stageMode === 'live' && liveEdit;
+  const grid = editing ? livePanelGrid() : null;
+  if (grid !== liveGrid) {
+    liveGridObserver.disconnect();
+    liveGrid = grid;
+    if (grid) liveGridObserver.observe(grid);
+  }
+  canvas.classList.toggle('over', !!grid);
+  if (!editing) { for (const k of ['left', 'top', 'width', 'height', 'columnGap', 'rowGap']) style[k] = ''; return; }
+  let left = 0, top = 0, width = box.clientWidth, height = box.clientHeight, gapX = '', gapY = '';
+  if (grid) {
+    const scale = box.clientWidth / previewFrame.clientWidth, r = grid.getBoundingClientRect();
+    const cs = previewFrame.contentWindow.getComputedStyle(grid), px = (v) => parseFloat(v) || 0;
+    left = (r.left + px(cs.paddingLeft)) * scale;
+    top = (r.top + px(cs.paddingTop)) * scale;
+    width = (r.width - px(cs.paddingLeft) - px(cs.paddingRight)) * scale;
+    height = (r.height - px(cs.paddingTop) - px(cs.paddingBottom)) * scale;
+    gapX = px(cs.columnGap) * scale + 'px';
+    gapY = px(cs.rowGap) * scale + 'px';
+  }
+  style.left = box.offsetLeft + left + 'px';
+  style.top = box.offsetTop + top + 'px';
+  style.width = width + 'px';
+  style.height = height + 'px';
+  style.columnGap = gapX;
+  style.rowGap = gapY;
 }
 
 function updateStageText() {
   const translate = window.PhoneBoxI18n.tc;
-  $('stageHint').textContent = stageMode === 'live'
-    ? translate('The real panel with your unsaved changes and live data: tap and swipe it like the phone. Switch back to Layout to move widgets.')
-    : '';
+  $('stageHint').textContent = stageMode === 'live' ? t(liveEdit ? 's.pages.liveEditHint' : 's.pages.liveTryHint') : '';
   if (previewFrame) previewFrame.title = translate('Live preview of the panel');
 }
 
@@ -3112,12 +3201,20 @@ function sendPreview() {
 function queuePreview() { clearTimeout(previewTimer); previewTimer = setTimeout(sendPreview, 120); }
 
 window.addEventListener('message', (e) => {
-  if (e.origin !== location.origin || e.data?.type !== 'phonebox-preview-ready') return;
+  if (e.origin !== location.origin) return;
+  // the panel drew the settings it was sent: its grid is where the layout grid has to be
+  if (e.data?.type === 'phonebox-preview-drawn') { if (e.source === previewFrame?.contentWindow) alignLiveCanvas(); return; }
+  if (e.data?.type !== 'phonebox-preview-ready') return;
   if (e.source === previewFrame?.contentWindow) previewReady = true;
   if (e.source === appearancePreviewFrame?.contentWindow) appearancePreviewReady = true;
   sendPreview();
 });
 for (const b of $('stageSeg').children) b.onclick = () => setStage(b.dataset.v);
+for (const b of $('liveSeg').children) b.onclick = () => {
+  liveEdit = b.dataset.live === 'edit';
+  try { localStorage.setItem('pb-live-mode', b.dataset.live); } catch (_) {}
+  setStage(stageMode); // back in Edit, the panel is sent to the page being edited again, wherever it was swiped to
+};
 $('tabletRowsOpt')?.addEventListener('change', () => { if (cfg) { renderCanvas(); if (selWidget >= 0) renderInspector(); } });
 $('uprightReset').onclick = () => {
   const p = cfg && curPage();
@@ -3177,6 +3274,7 @@ function applyEditorScreen() {
 
 function fitPreview() {
   fitPreviewFrame($('previewBox'), previewFrame, previewViewport(editorScreen()));
+  alignLiveCanvas();
 }
 
 /**
@@ -3199,7 +3297,8 @@ function renderCanvas(plan = null) {
   canvas.dataset.rows = String(rows);
   canvas.dataset.upright = auto ? uprightKey() : '';
   canvas.replaceChildren();
-  for (let i = 0; i < cols * rows; i++) canvas.appendChild(h('div', { class: 'cell' }));
+  // each cell has its own place: placed automatically, they would step around the widgets and add rows below the last one
+  for (let i = 0; i < cols * rows; i++) canvas.appendChild(h('div', { class: 'cell', style: { gridArea: `${Math.floor(i / cols) + 1} / ${i % cols + 1}` } }));
   let hidden = 0;
   const left = [];
   canvas.classList.toggle('auto', upright && !own);

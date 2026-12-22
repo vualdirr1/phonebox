@@ -1402,7 +1402,6 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "auto-detected": "تشخیص خودکار",
       "Id": "شناسه",
       "Version": "نسخه",
-      "The real panel with your unsaved changes and live data: tap and swipe it like the phone. Switch back to Layout to move widgets.": "پنل واقعی همراه با تغییرات ذخیره‌نشده و داده‌های زنده: مانند گوشی روی آن ضربه بزنید و بکشید. برای جابه‌جایی ویجت‌ها به چیدمان برگردید.",
       "Live preview of the panel": "پیش‌نمایش زنده پنل",
       "Only this category (its category in Settings; empty = all)": "فقط این دسته (دسته آن در تنظیمات؛ خالی = همه)",
       "Claude Code / Codex / Grok / Cursor / OpenCode / Antigravity sessions: working, waiting, idle.": "نشست‌های Claude Code / Codex / Grok / Cursor / OpenCode / Antigravity: در حال کار، منتظر، بیکار.",

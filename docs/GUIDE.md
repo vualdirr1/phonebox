@@ -800,6 +800,7 @@ section.
   its display rotates. Each phone follows its own screen, keeping the current page when it rotates.
   Older PhoneBox apps ignore the new visibility setting and can show an orientation-only widget on both screens.
   **Live preview** swaps the canvas for the real panel with your unsaved changes and live data.
+  In it, **Edit** selects, moves and resizes widgets right on the panel, and **Try** lets you touch the panel like the phone.
 - **Rules**: automations, see [Rules](#rules).
 - **Shortcuts**: add, edit, reorder and test keys (label, emoji, colour). A key runs a program, presses a key
   combination (`ctrl+shift+m`), types text or runs a macro (keys, text, waits, a page on the phone, other shortcuts). A
