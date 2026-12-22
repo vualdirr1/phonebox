@@ -133,3 +133,20 @@ test('a 1920 px window: the index at the edge, the options beside the page and t
   await expect(page.locator('section#rules')).toBeVisible();
   expect((await box('section#rules')).width).toBeLessThanOrEqual(1040);
 });
+
+for (const width of [1000, 1366, 1920, 2560]) {
+  test(`the entries of the widget list do not overlap in a ${width} px window`, async ({ page }) => {
+    await open(page, { width, height: 1080, live: false });
+    await expect(page.locator('#palette .pal').first()).toBeVisible();
+    const m = await page.evaluate(() => {
+      const items = [...document.querySelectorAll('#palette .pal')].map((e) => ({ r: e.getBoundingClientRect(), cut: e.scrollHeight - e.clientHeight }));
+      let overlaps = 0;
+      items.forEach((a, i) => items.slice(i + 1).forEach((b) => {
+        if (a.r.left < b.r.right - 1 && b.r.left < a.r.right - 1 && a.r.top < b.r.bottom - 1 && b.r.top < a.r.bottom - 1) overlaps++;
+      }));
+      return { count: items.length, overlaps, cut: items.filter((x) => x.cut > 2).length };
+    });
+    expect(m.count).toBeGreaterThan(20);
+    expect(m).toMatchObject({ overlaps: 0, cut: 0 });
+  });
+}
