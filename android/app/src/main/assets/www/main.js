@@ -140,6 +140,7 @@ function readGraphics() {
 }
 function applyGraphics(g) { if (g) document.documentElement.classList.toggle('safe-gfx', g.safe === true); }
 if (!PREVIEW) applyGraphics(readGraphics());
+else document.documentElement.classList.add('preview');
 
 export const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (_) { return d; } },

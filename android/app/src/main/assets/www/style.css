@@ -145,6 +145,9 @@ button { font: inherit; color: inherit; background: none; border: 0; }
   overscroll-behavior-x: none;
 }
 #pager::-webkit-scrollbar { display: none; }
+/* The settings page's preview: a phone's scroll bars take no room, a computer's do and would narrow what is in a list */
+html.preview * { scrollbar-width: none; }
+html.preview *::-webkit-scrollbar { display: none; }
 #pager { transition: opacity .32s ease, filter .32s ease; }
 /* Page turns by swiping off (#1875): the pager keeps only up-and-down pans, so a sideways slide never scrolls it */
 body.no-page-swipe #pager { touch-action: pan-y; }

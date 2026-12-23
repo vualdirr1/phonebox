@@ -56,6 +56,9 @@ test('the previews keep the strip along the phone\'s camera, so cards are as wid
   await expect.poll(width).toBe(350); // 365 without the strip, which fits two columns
   await expect.poll(columns).toBe(1);
 
+  // a computer's scroll bar would take room that a phone's does not
+  await expect.poll(() => panel.locator('.w-sessions .s-list').first().evaluate((e) => getComputedStyle(e).scrollbarWidth)).toBe('none');
+
   // held upright, the strip is at the top: the sides are free
   await page.locator('#screenSeg [data-screen="upright"]').click();
   await expect.poll(() => panel.locator('html').evaluate((e) => [e.style.getPropertyValue('--safe-top'), e.style.getPropertyValue('--safe-right')])).toEqual(['48.76px', '0px']);
