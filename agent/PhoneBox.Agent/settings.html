@@ -856,24 +856,31 @@ main > section:not(#pages):not(#services):not(#home) { max-width: 1040px; }
 .insp-size { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; font-size: 13px; color: var(--muted); }
 .palette { grid-auto-rows: max-content; }
 @media (min-width: 1240px) {
-  #pageEditor { grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto auto auto auto auto 1fr; }
+  /* the side panel grows with the window: beside the phone (900 px at most) a wide one has room to spare */
+  #pageEditor { grid-template-columns: minmax(0, 1fr) clamp(360px, 28vw, 620px); grid-template-rows: auto auto auto auto auto 1fr; }
   #pageEditor > * { grid-column: 1; }
   #peHead, #peHead > .pe-card, #peRest, #peRest > .ed-cols { display: contents; }
   .pe-bar { grid-column: 1; grid-row: 1; width: 100%; max-width: 900px; margin-inline: auto; }
   #stage { grid-row: 2; }
-  #peRest > .layout-hint { grid-column: 1; grid-row: 3; margin-block: 0 !important; }
+  #peRest > .layout-hint { grid-column: 1; grid-row: 3; margin: 0 auto !important; max-width: 900px; }
   #pageTabs { grid-row: 4; }
-  #lhmHelp { grid-row: 5; }
+  #lhmHelp { grid-row: 5; width: 100%; max-width: 900px; margin-inline: auto; }
   #pageSettings, #inspector, #palCard { grid-column: 2; grid-row: 1 / -1; position: sticky; top: calc(var(--hdr-h, 61px) + 16px); max-height: calc(100vh - var(--hdr-h, 61px) - 40px); margin: 0;
     overflow-y: auto; overscroll-behavior: contain; min-width: 0; }
   #pageSettings { padding: var(--sp-4); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); }
   #palCard { overflow: hidden; }
   #palCard #palSearch { width: 100% !important; }
-  #palCard .pal-chips { max-height: 98px; overflow-y: auto; }
+  #palCard { padding: var(--sp-5); }
+  #palCard .pal-hint { margin: var(--sp-2) 0 var(--sp-3); }
+  #palCard .pal-chips { gap: 6px; max-height: 130px; overflow-y: auto; } /* four whole rows */
+  #palCard .palette { gap: var(--sp-1); }
+  #palCard .pal { gap: var(--sp-3); align-items: flex-start; padding: var(--sp-2); }
+  #palCard .pal small { line-height: 1.4; }
   #pageEditor:not(.has-widget) #inspector, #pageEditor.has-widget #palCard,
   #pageEditor.page-open #inspector, #pageEditor.page-open #palCard { display: none; }
   #inspector .grid2 { grid-template-columns: 1fr; }
 }
+@media (min-width: 1700px) { #inspector .grid2 { grid-template-columns: 1fr 1fr; } }
 
 /* a rule is one row until it is opened */
 .rule > .line:first-child .rule-more .ico { transition: transform .2s var(--ease); }

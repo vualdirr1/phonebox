@@ -185,3 +185,28 @@ test('the new strings are translated and the page tabs box has a name', async ({
   await expect(page.locator('#pageSettingsBtn')).toHaveText('إعدادات الصفحة');
   await expect(page.locator('#pageSettingsBtn')).toHaveAttribute('title', /\S/);
 });
+
+test('the side panel grows with the window and keeps the phone in view', async ({ page }) => {
+  const at = async (width) => {
+    await page.setViewportSize({ width, height: 900 });
+    return page.evaluate(() => {
+      const box = (s) => document.querySelector(s).getBoundingClientRect();
+      const pal = box('#palCard'), stage = box('#stage'), hint = box('#peRest > .layout-hint'), chips = document.querySelector('#palChips');
+      return { pal: Math.round(pal.width), gap: Math.round(pal.left - stage.right), stage: Math.round(stage.width), hint: Math.round(hint.left - stage.left),
+        chipsCut: chips.scrollHeight - chips.clientHeight, over: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+    });
+  };
+  await page.goto('/settings/#pages');
+  await expect(page.locator('#palette .pal').first()).toBeVisible();
+  const narrow = await at(1280), wide = await at(1920);
+  expect(narrow.pal).toBe(360);
+  expect(narrow.stage).toBeGreaterThan(600);
+  expect(wide.pal).toBeGreaterThan(520);
+  expect(wide.stage).toBe(900); // the phone gives nothing up for it
+  for (const w of [narrow, wide]) {
+    expect(w.gap).toBeGreaterThanOrEqual(20);
+    expect(w.hint).toBe(0);
+    expect(w.chipsCut).toBeLessThanOrEqual(1);
+    expect(w.over).toBeLessThanOrEqual(0); // negative: the room kept for the scroll bar
+  }
+});
