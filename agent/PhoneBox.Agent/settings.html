@@ -1560,6 +1560,7 @@ main > section:not(#pages):not(#services):not(#home) { max-width: 1040px; }
         </div>
         <span class="hint" data-i18n="s.display.pageBarHint">The page bar shows each page's icon and name; tap one to go there. Always shown, it takes a strip of the screen and the pages get a little smaller.</span>
         <label class="check"><input type="checkbox" data-bind="display.ringPages"> <span data-i18n="s.display.ringPages">Pages in a ring: past the last page, the first one comes in as you swipe</span></label>
+        <label class="check"><input type="checkbox" data-bind="display.vibratePageWrap"> <span data-i18n="s.display.vibratePageWrap">Vibrate on page wrap: swiping from the last page to the first, and back</span></label>
         <div class="field" style="margin:10px 0 0"><label for="displayPageSwipe" data-i18n="s.display.pageSwipe">Swipe to turn the page</label>
           <select id="displayPageSwipe" data-bind="display.pageSwipe"><option value="off" data-i18n="s.display.pageSwipe.off">Off</option><option value="short" data-i18n="s.display.pageSwipe.short">Short</option><option value="normal" data-i18n="s.display.pageSwipe.normal">Normal</option><option value="long" data-i18n="s.display.pageSwipe.long">Long</option></select>
           <span class="hint" data-i18n="s.display.pageSwipeHint">How far a finger slides sideways before the page starts to turn. Short and Long wait for a longer slide than Normal, so a tap whose finger slips stays a tap. Off: only the dots, the page bar and the volume keys turn the page.</span></div>
@@ -1611,10 +1612,11 @@ main > section:not(#pages):not(#services):not(#home) { max-width: 1040px; }
         <p class="hint" style="margin:0 0 12px" data-i18n="s.kiosk.lead">Keep the phone on the panel. Neither needs root.</p>
         <label class="check"><input type="checkbox" data-bind="display.pin"> <span data-i18n="s.kiosk.pin">Pin the panel: Home and Recents stay on it (Android asks once; hold Back and Overview together to unpin)</span></label>
         <label class="check"><input type="checkbox" data-bind="display.homeScreen"> <span data-i18n="s.kiosk.homeScreen">Use the panel as the phone's home screen: it starts after a reboot and Home returns to it (turn off to get your launcher back)</span></label>
+        <label class="check"><input type="checkbox" data-bind="display.callScreen"> <span data-i18n="s.kiosk.callScreen">Open the call screen when an app on the phone rings: an internet call (Telegram, WhatsApp and other calling apps) opens over the panel instead of staying a notification (needs Notification access on the phone)</span></label>
         <label class="check"><input type="checkbox" data-bind="display.keepAwake"> <span data-i18n="s.kiosk.keepAwake">Keep the phone awake: turn off Android's screen saver (it starts on the charger) and keep the screen on while plugged in (set over USB)</span></label>
         <label class="check"><input type="checkbox" data-bind="display.openOnConnect"> <span data-i18n="s.kiosk.openOnConnect">Open PhoneBox when the phone is plugged in: wake the phone and bring the panel to the front whenever it connects over USB (turn off to open it yourself, for a phone you also use for app testing)</span></label>
         <label class="check"><input type="checkbox" data-bind="display.wakeOnUnlock"> <span data-i18n="s.kiosk.wakeOnUnlock">Wake and unlock: when PhoneBox opens over USB, step over a swipe-only lock screen (a PIN, pattern or password is never passed)</span></label>
-        <label class="check" id="followComputerLockOption" style="display:none"><input type="checkbox" data-bind="display.followComputerLock"> <span data-i18n="s.kiosk.followLock">Follow the computer lock: turn the phone screen off when macOS locks; wake it and open PhoneBox when macOS unlocks (ADB required; unlock phones secured by a PIN or password manually)</span></label>
+        <label class="check" id="followComputerLockOption" style="display:none"><input type="checkbox" data-bind="display.followComputerLock"> <span id="followComputerLockLabel" data-i18n="s.kiosk.followLock">Follow the computer lock: turn the phone screen off when macOS locks; wake it and open PhoneBox when macOS unlocks (ADB required; unlock phones secured by a PIN or password manually)</span></label>
         <label class="check" id="followWindowsLockOption" style="display:none"><input type="checkbox" data-bind="windowsSession.follow"> <span data-i18n="s.kiosk.followWindowsLock">Follow the computer lock, sleep and resume: turn the phone screen off when Windows locks or goes to sleep; wake it and open PhoneBox when Windows unlocks or wakes up (ADB required; only the phone chosen in Phone to use; a lock screen with a PIN, pattern or password still asks you)</span></label>
         <label class="check"><input type="checkbox" data-bind="display.lockPhoneWithShortcut"> <span data-i18n="s.kiosk.lockPhoneWithShortcut">Sleep the phone with the Lock shortcut: also turn the phone screen off whenever the Lock shortcut is run (ADB required)</span></label>
       </div>
@@ -1890,6 +1892,7 @@ codex</pre>
             <label class="check"><input type="checkbox" id="cb_zai"> Z.ai</label>
             <label class="check"><input type="checkbox" id="cb_minimax"> MiniMax</label>
             <label class="check"><input type="checkbox" id="cb_kimi"> Kimi for Coding</label>
+            <label class="check"><input type="checkbox" id="cb_stepfun"> StepFun</label>
             <label class="check"><input type="checkbox" id="cb_commandcode"> Command Code</label>
             <label class="check"><input type="checkbox" id="cb_cline"> Cline</label>
             <label class="check"><input type="checkbox" id="cb_kiro"> Kiro</label>
@@ -1906,6 +1909,7 @@ codex</pre>
           <span class="hint" data-i18n="s.quotas.minimaxHint">MiniMax (off by default) needs a Token Plan subscription key (a pay-as-you-go API key is refused): create one at platform.minimax.io and paste it below, or set the MINIMAX_API_KEY environment variable (MINIMAX_CN_API_KEY for the China site). The key is write-only: this page never shows it again. PhoneBox asks minimax.io (minimaxi.com for a China key) only while an enabled page shows MiniMax quotas, and never sends the key to the phone or the log.</span>
           <span class="hint" data-i18n="s.quotas.opencodeGoHint">OpenCode Go (off by default) needs the API key of your plan: paste it below, or set the OPENCODE_GO_API_KEY environment variable. The key is write-only: this page never shows it again. PhoneBox asks opencode.ai only while an enabled page shows OpenCode Go quotas, and never sends the key to the phone or the log.</span>
           <span class="hint" data-i18n="s.quotas.kimiHint">Kimi for Coding (off by default) needs a Kimi Code API key: paste it below, or set the KIMI_CODE_API_KEY environment variable. The key is write-only: this page never shows it again. PhoneBox asks api.kimi.com only while an enabled page shows Kimi quotas, and never sends the key to the phone or the log.</span>
+          <span class="hint" data-i18n="s.quotas.stepfunHint">StepFun (off by default) needs a StepFun API key: paste it below, or set the STEP_API_KEY environment variable. The key is write-only: this page never shows it again. PhoneBox asks api.stepfun.com only while an enabled page shows StepFun quotas, and never sends the key to the phone or the log.</span>
         </div>
         <div class="grid2" style="margin-top:8px">
           <div class="field"><label for="ollamaKey" data-i18n="s.quotas.ollamaKey">Ollama API key</label><input id="ollamaKey" type="password" autocomplete="new-password" spellcheck="false">
@@ -1918,11 +1922,13 @@ codex</pre>
             <button class="btn sm" id="opencodeGoKeyRemove" data-i18n="s.quotas.opencodeGoRemoveKey" hidden>Remove the saved key</button></div>
           <div class="field"><label for="kimiKey" data-i18n="s.quotas.kimiKey">Kimi for Coding API key</label><input id="kimiKey" type="password" autocomplete="new-password" spellcheck="false">
             <button class="btn sm" id="kimiKeyRemove" data-i18n="s.quotas.removeSavedKey" hidden>Remove the saved key</button></div>
+          <div class="field"><label for="stepfunKey" data-i18n="s.quotas.stepfunKey">StepFun API key</label><input id="stepfunKey" type="password" autocomplete="new-password" spellcheck="false">
+            <button class="btn sm" id="stepfunKeyRemove" data-i18n="s.quotas.removeSavedKey" hidden>Remove the saved key</button></div>
         </div>
         <div class="field" style="margin-top:10px">
           <label data-i18n="s.quotas.accountsTitle">Other accounts</label>
           <span class="hint" data-i18n="s.quotas.accountsHint">Z.ai, Ollama and MiniMax can have more than one account. Each one gets a card of its own on the AI quotas widget, next to the card of the provider's own key. The keys are write-only: this page never shows them again, and PhoneBox asks a provider only while an enabled page shows its quotas.</span>
-          <span class="hint" data-i18n="s.quotas.accountsMoreHint">OpenCode Go and Kimi for Coding are added with their API keys; Cline with its data folder (the one holding settings/providers.json) or its providers.json; Command Code with its app-state.json or the folder that holds it.</span>
+          <span class="hint" data-i18n="s.quotas.accountsMoreHint">OpenCode Go, Kimi for Coding and StepFun are added with their API keys; Cline with its data folder (the one holding settings/providers.json) or its providers.json; Command Code with its app-state.json or the folder that holds it.</span>
           <div id="quotaAccountList"></div>
           <button class="btn sm" id="quotaAccountAdd" data-i18n="s.quotas.addAccount">＋ Add an account</button>
           <span class="hint" style="margin-top:10px" data-i18n="s.quotas.codexHomes">Other Codex profiles for the quota and sessions: a label and the folder used as CODEX_HOME. Only the label reaches the phone. The label is part of the card id: renaming it changes the id, so pick the profile again in widgets set to it.</span>
@@ -2141,6 +2147,8 @@ codex</pre>
 <script src="../panel/locale-zz-tap-sound.js"></script>
 <script src="../panel/locale-zz-minimize.js"></script>
 <script src="../panel/locale-zz-version.js"></script>
+<script src="../panel/locale-zz-vibrate-wrap.js"></script>
+<script src="../panel/locale-zz-hidden-outputs.js"></script>
 <script src="../panel/locale-zz-network-scale.js"></script>
 <script src="../panel/locale-zz-quota-remaining.js"></script>
 <script src="../panel/locale-zz-metric-details.js"></script>
@@ -2224,6 +2232,7 @@ codex</pre>
 <script src="../panel/locale-zz-opencodego.js"></script>
 <script src="../panel/locale-zz-copilot.js"></script>
 <script src="../panel/locale-zz-kimi.js"></script>
+<script src="../panel/locale-zz-stepfun.js"></script>
 <script src="../panel/locale-zz-cpu-clock.js"></script>
 <script src="../panel/locale-zz-safe-graphics.js"></script>
 <script src="../panel/locale-zz-subpage.js"></script>
@@ -2270,6 +2279,7 @@ codex</pre>
 <script src="../panel/locale-zz-extra-folder-quota.js"></script>
 <script src="../panel/locale-zz-photobg-fit.js"></script>
 <script src="../panel/locale-zz-antigravity-approvals.js"></script>
+<script src="../panel/locale-zz-linux-lock.js"></script>
 <script src="../panel/i18n.js"></script>
 <script src="../panel/translation-notes.js"></script>
 <script src="../panel/appearance.js"></script>
@@ -2754,7 +2764,16 @@ const FOLLOWS_SHARED = new Set(['clock', 'quotas', 'codexbar']);
 // The providers ticked when nothing is saved yet. Ollama and OpenCode are known but not among them: Ollama needs an API key,
 // and OpenCode needs an active session, so they are off until someone ticks them (Config.cs keeps the same default).
 const DEFAULT_PROVIDERS = ['claude', 'codex', 'antigravity', 'grok', 'vibe'];
-const ALL_PROVIDERS = [...DEFAULT_PROVIDERS, 'ollama', 'opencode', 'opencodego', 'zai', 'minimax', 'kimi', 'commandcode', 'cline', 'kiro', 'copilot', 'kilo'];
+const ALL_PROVIDERS = [...DEFAULT_PROVIDERS, 'ollama', 'opencode', 'opencodego', 'zai', 'minimax', 'kimi', 'stepfun', 'commandcode', 'cline', 'kiro', 'copilot', 'kilo'];
+// The most accounts one widget can hide, and how its hiddenAccounts are read (#2141): the same rule as hiddenAccountsFor in
+// main.js and HiddenAccounts in Config.cs. Only `provider@label` ids count, trimmed of ASCII white space, each once, the
+// first 32.
+const MAX_HIDDEN_ACCOUNTS = 32;
+const normalizeHiddenAccounts = (list) => {
+  if (!Array.isArray(list)) return [];
+  const ids = list.filter((x) => typeof x === 'string').map((x) => x.replace(/^[ \t\n\v\f\r]+|[ \t\n\v\f\r]+$/g, '')).filter((x) => { const at = x.indexOf('@'); return at > 0 && at < x.length - 1; });
+  return [...new Set(ids)].slice(0, MAX_HIDDEN_ACCOUNTS);
+};
 const sharedProviders = () => Array.isArray(cfg.codexBar?.providers) ? cfg.codexBar.providers : DEFAULT_PROVIDERS;
 const followsShared = (w) => FOLLOWS_SHARED.has(w.type) && !Array.isArray(w.options?.providers);
 function optVal(w, o) {
@@ -4372,10 +4391,32 @@ function optionField(w, o, onValChange, stack) {
       const canFollow = o.key === 'providers' && FOLLOWS_SHARED.has(w.type);
       const following = () => canFollow && followsShared(w);
       let currentChoices = [...(o.choices || [])];
+      const listed = new Set(); // the account ids /api/quotas reported
+      // Accounts of a provider ("claude@work", #2141): with the provider itself in the list an account shows unless the
+      // widget hides it (hiddenAccounts); without it, the list names the accounts that show, as before.
+      const isAccount = (k) => o.key === 'providers' && String(k).includes('@');
+      const providerOf = (k) => String(k).split('@')[0];
+      const hiddenNow = () => following() ? [] : normalizeHiddenAccounts(w.options?.hiddenAccounts);
+      const accountShown = (k, selected) => !hiddenNow().includes(k) && (selected.includes(k) || selected.includes(providerOf(k)));
+      const setHidden = (list) => {
+        if (list.length) { set('hiddenAccounts', list); return; }
+        // nothing hidden: the widget keeps no such list, like one that never had it
+        const { hiddenAccounts: _gone, ...rest } = w.options || {};
+        w.options = rest;
+        if (onValChange) onValChange('hiddenAccounts', undefined); else { changed(); renderCanvas(); }
+      };
       const renderChoices = (choices) => {
         currentChoices = choices;
         const selected = cur();
-        optsBox.replaceChildren(...choices.map(([k, l]) => h('label', { class: 'check' }, h('input', { type: 'checkbox', value: k, checked: selected.includes(k), disabled: following(), onchange: (e) => {
+        optsBox.replaceChildren(...choices.map(([k, l]) => h('label', { class: 'check' }, h('input', { type: 'checkbox', value: k, checked: isAccount(k) ? accountShown(k, selected) : selected.includes(k), disabled: following(), onchange: (e) => {
+          if (isAccount(k) && cur().includes(providerOf(k))) {
+            // the provider is ticked: this account is shown or hidden, the list itself stays
+            const hidden = new Set(hiddenNow());
+            if (e.target.checked) hidden.delete(k); else hidden.add(k);
+            if (hidden.size > MAX_HIDDEN_ACCOUNTS) { e.target.checked = true; return; }
+            setHidden([...hidden]);
+            return;
+          }
           const picked = new Set(cur());
           if (e.target.checked) picked.add(k); else picked.delete(k);
           const knownOrder = currentChoices.map((c) => c[0]).filter((x) => picked.has(x));
@@ -4383,8 +4424,19 @@ function optionField(w, o, onValChange, stack) {
           const next = [...knownOrder, ...preservedUnknown];
           if (!next.length) { e.target.checked = true; toast(t('s.js.keepOne'), true); return; }
           const keepFocus = e.target === document.activeElement;
+          if (e.target.checked && isAccount(k) && hiddenNow().includes(k)) setHidden(hiddenNow().filter((x) => x !== k));
           set(o.key, next);
-          if (!drives) return;
+          if (!drives) {
+            // an account's box follows its provider's tick: draw the boxes again, hiddenAccounts as they are, and keep
+            // the focus on the box just used
+            // a box added only because its provider was ticked (an account set up in Settings that the agent doesn't
+            // list) goes with the provider; one the agent lists stays, so it can be picked alone as before
+            if (isAccount(k)) return;
+            renderChoices(withSaved(currentChoices.filter(([c]) => !isAccount(c) || listed.has(c) || hiddenNow().includes(c)
+              || cur().includes(c) || cur().includes(providerOf(c)))));
+            if (keepFocus) optsBox.querySelector(`input[value="${CSS.escape(k)}"]`)?.focus({ preventScroll: true });
+            return;
+          }
           renderInspector();
           if (keepFocus) {
             const group = `[data-multi-option="${CSS.escape(o.key)}"]`;
@@ -4392,9 +4444,28 @@ function optionField(w, o, onValChange, stack) {
           }
         } }), l)));
       };
+      // Accounts the agent may leave out of /api/quotas: one hidden in every widget is not read, so it isn't listed there,
+      // and its box must stay to show it again. The saved hidden ids, and the accounts and Codex homes set up in Settings
+      // for a ticked provider, always get a box.
+      const knownAccounts = () => {
+        if (o.key !== 'providers') return [];
+        const name = (id) => {
+          const at = id.indexOf('@');
+          const p = id.slice(0, at);
+          return `${baseChoices.find((c) => c[0] === p)?.[1] || p} · ${id.slice(at + 1)}`;
+        };
+        const label = (x) => typeof x?.label === 'string' ? x.label.trim() : '';
+        const ids = [
+          ...hiddenNow(),
+          ...(Array.isArray(cfg.quotaAccounts) ? cfg.quotaAccounts : []).filter((a) => typeof a?.provider === 'string' && label(a)).map((a) => `${a.provider}@${label(a)}`),
+          ...(Array.isArray(cfg.codexBar?.extraCodexHomes) ? cfg.codexBar.extraCodexHomes : []).filter(label).map((x) => `codex@${label(x)}`),
+        ];
+        return ids.filter((id) => hiddenNow().includes(id) || cur().includes(providerOf(id))).map((id) => [id, name(id)]);
+      };
       const withSaved = (list) => {
         const seen = new Set(list.map((c) => c[0]));
         const out = [...list];
+        for (const [id, l] of knownAccounts()) if (!seen.has(id)) { seen.add(id); out.push([id, l]); }
         for (const id of cur()) if (id && !seen.has(id)) { seen.add(id); out.push([id, id]); }
         return out;
       };
@@ -4405,6 +4476,7 @@ function optionField(w, o, onValChange, stack) {
           const seen = new Set(baseChoices.map((c) => c[0]));
           const merged = [...baseChoices];
           for (const p of (data?.providers || [])) {
+            if (p?.id) listed.add(p.id);
             if (p?.id && !seen.has(p.id)) {
               seen.add(p.id);
               merged.push([p.id, p.name || p.id]);
@@ -6119,6 +6191,23 @@ $('kimiKey').oninput = () => {
   changed();
 };
 $('kimiKeyRemove').onclick = () => { markRemoving(cfg.kimi); cfg.kimi.apiKey = ''; $('kimiKey').value = ''; renderKimiKey(); changed(); };
+// StepFun: the API key is write-only like the other keys ("apiKeySet" instead); "Remove" sends an empty one
+function renderStepFunKey() {
+  cfg.stepfun ??= {};
+  const saved = !!cfg.stepfun.apiKeySet && cfg.stepfun.apiKey !== '';
+  if (cfg.stepfun.apiKeySet && cfg.stepfun.apiKey === '') markRemoving(cfg.stepfun);
+  $('stepfunKey').value = typeof cfg.stepfun.apiKey === 'string' ? cfg.stepfun.apiKey : '';
+  $('stepfunKey').placeholder = saved ? '••••••••' : '';
+  $('stepfunKeyRemove').hidden = !saved;
+}
+$('stepfunKey').oninput = () => {
+  if ($('stepfunKey').value) cfg.stepfun.apiKey = $('stepfunKey').value;
+  // emptied again: the stored one stays, unless it was removed first, and then it stays removed
+  else if (cfg.stepfun.apiKeySet && cfg.stepfun.removing) cfg.stepfun.apiKey = '';
+  else delete cfg.stepfun.apiKey;
+  changed();
+};
+$('stepfunKeyRemove').onclick = () => { markRemoving(cfg.stepfun); cfg.stepfun.apiKey = ''; $('stepfunKey').value = ''; renderStepFunKey(); changed(); };
 // a token with scopes outside the manifest: the agent lists them in /api/slack/scopes (local only) once it has asked Slack about the token
 async function renderSlackScopes() {
   if (document.hidden || !cfg?.slack) return;
@@ -6876,8 +6965,28 @@ function parseFeedsInput(text, defaultCategory = '') {
     }
     return null;
   };
-  const splitCsv = (line) => line.match(/(?:^|,)("(?:[^"]|"")*"|[^,]*)/g)
-    ?.map((s) => s.replace(/^,/, '').trim().replace(/^"|"$/g, '').replace(/""/g, '"').trim()) || line.split(',');
+  const splitCsv = (line) => {
+    const out = [];
+    let cur = '', q = false, atStart = true, opened = 0;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (q) {
+        if (c === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; }
+        else cur += c;
+      } else if (atStart && c === '"') {
+        q = true; cur = ''; atStart = false; opened = i + 1;
+      } else if (c === ',') {
+        out.push(cur.trim()); cur = ''; atStart = true;
+      } else {
+        if (c !== ' ' && c !== '\t') atStart = false;
+        cur += c;
+      }
+    }
+    // a quote that never closes is a typo, not one field to the end of the line
+    if (q) return [...out, ...line.slice(opened).split(',').map((s) => s.trim())];
+    out.push(cur.trim());
+    return out;
+  };
   const lines = text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
   for (const line of lines) {
     let entry = null;
@@ -7139,7 +7248,7 @@ $('codexHomeAdd').onclick = () => {
 };
 // Other accounts of the quota providers: each one gets a card of its own, next to the card of the provider's own
 // key. Blank rows are dropped by the agent when saving.
-const QUOTA_ACCOUNT_PROVIDERS = [['zai', 'Z.ai'], ['ollama', 'Ollama'], ['minimax', 'MiniMax'], ['opencodego', 'OpenCode Go'], ['kimi', 'Kimi for Coding'], ['cline', 'Cline'], ['commandcode', 'Command Code']];
+const QUOTA_ACCOUNT_PROVIDERS = [['zai', 'Z.ai'], ['ollama', 'Ollama'], ['minimax', 'MiniMax'], ['opencodego', 'OpenCode Go'], ['kimi', 'Kimi for Coding'], ['stepfun', 'StepFun'], ['cline', 'Cline'], ['commandcode', 'Command Code']];
 const QUOTA_ACCOUNT_PATHS = new Set(['cline', 'commandcode']);
 function renderQuotaAccounts() {
   const accounts = cfg.quotaAccounts ??= [];
@@ -8447,6 +8556,25 @@ function renderControlSettings() {
   // Settings › Control Deck lists these groups apart (applyDeckPart): what was added since the last call belongs to this one
   const part=(name)=>{for(const el of root.children)el.dataset.part ||= name;};
   part('all');
+  // The outputs the audio widgets list. One that is hidden but not connected now stays here, to be shown again.
+  const outputList=h('div',{class:'opts',id:'cdOutputs'}), outputNote=h('p',{class:'hint',role:'status',hidden:true},t('s.cd.outputsFailed'));
+  const hiddenOutputs=()=>[...new Set((Array.isArray(c.hiddenOutputs)?c.hiddenOutputs:[]).filter(id=>typeof id==='string' && id))];
+  const showOutputs=(outputs)=>{
+    const hidden=hiddenOutputs(), live=new Set((outputs || []).map(d=>d.id));
+    const row=(id,...label)=>h('label',{class:'check'},h('input',{type:'checkbox',checked:!hidden.includes(id),onchange:e=>{
+      c.hiddenOutputs=hiddenOutputs().filter(x=>x!==id); if(!e.target.checked)c.hiddenOutputs.push(id); changed();
+    }}),' ',...label);
+    outputList.replaceChildren(...(outputs || []).map(d=>row(d.id,d.name || d.id)),
+      ...hidden.filter(id=>!live.has(id)).map(id=>row(id,id,...(outputs?[' ',h('span',{class:'hint'},t('s.js.unavailable'))]:[]))));
+  };
+  const readDeck=()=>fetch('/api/controls/state').then(r=>r.ok?r.json():null).catch(()=>null)
+    .then(d=>d?.audio?.available ? (d.audio.devices || []).filter(x=>x.direction==='output') : null);
+  const loadOutputs=async()=>{const outputs=await readDeck();outputNote.hidden=!!outputs;if(outputs)showOutputs(outputs);return outputs;};
+  showOutputs(null);
+  root.append(h('div',{class:'field'},h('label',{},t('s.cd.outputs')),h('p',{class:'hint'},t('s.cd.outputsHint')),
+    outputList,outputNote,h('button',{type:'button',class:'btn sm',onclick:loadOutputs},t('s.js.refresh'))));
+  const outputsRead=loadOutputs();
+  part('audio');
   // Listen to PC audio: which output is captured. A saved output that is not connected stays listed and selected.
   const listenTo=h('select',{'aria-label':t('s.cd.listenDevice'),onchange:e=>{c.listenDevice=e.target.value;changed();}});
   // outputs is null while the computer's outputs are not known (loading, a failed read, audio unavailable)
@@ -8459,8 +8587,7 @@ function renderControlSettings() {
   // only Windows can pick; the section is rebuilt when the computer's system is known
   const listenField=h('div',{class:'field',hidden:osName!=='windows'},h('label',{},t('s.cd.listenDevice')),listenTo);
   listenFill(null);
-  if(osName==='windows')fetch('/api/controls/state').then(r=>r.ok?r.json():null)
-    .then(d=>d?.audio?.available && listenFill(d.audio.devices.filter(x=>x.direction==='output'))).catch(()=>{});
+  if(osName==='windows')outputsRead.then(outputs=>outputs && listenFill(outputs));
   // Linux has its own listening switch (linuxListening): an old Windows-era "allowListening: true" is not taken as consent
   const listen = osName === 'linux'
     ? [field(t('s.cd.audio'),c,'linuxListening','checkbox'),h('p',{class:'hint'},t('s.cd.linuxListeningHint'))]
@@ -9114,6 +9241,7 @@ function bindForm() {
   renderMinimaxKey();
   renderOpenCodeGoKey();
   renderKimiKey();
+  renderStepFunKey();
   renderSlackScopes();
   renderClaudeDirs();
   renderQuotaAccounts();
@@ -9333,7 +9461,12 @@ async function loadInfo() {
     $('windowsBatteries').hidden = osName !== 'windows';
     $('linuxBatteries').hidden = osName !== 'linux';
     $('computerTimeCard').hidden = osName !== 'windows'; // recording is Windows only for now
-    $('followComputerLockOption').style.display = osName === 'macos' ? '' : 'none';
+    $('followComputerLockOption').style.display = osName === 'macos' || osName === 'linux' ? '' : 'none';
+    if (osName === 'linux') {
+      const lbl = $('followComputerLockLabel');
+      lbl.dataset.i18n = 's.kiosk.followLockLinux';
+      lbl.textContent = t('s.kiosk.followLockLinux');
+    }
     $('followWindowsLockOption').style.display = osName === 'windows' ? '' : 'none';
     $('bridgeCard').style.display = osName === 'macos' ? '' : 'none';
     $('calAddMac').style.display = $('calMacHint').style.display = osName === 'macos' ? '' : 'none';
@@ -9444,7 +9577,8 @@ function fillDefaults() {
   cfg.codexBar ??= { providers: DEFAULT_PROVIDERS, rotate: true, pageSize: 2, rotateInterval: 8 }; cfg.codexBar.extraCodexHomes ??= [];
   for (const [k, v] of Object.entries({ language: 'auto', hour12: false, idleReturnSec: 90, switchCountdownSec: 3, touchGraceSec: 20, minDwellSec: 15, holdMaxMin: 30, keepAwake: true, openOnConnect: true,
     finishVibrationPattern: 'default', finishVibrationStrength: 'default',
-    showSeconds: true, newYearShow: true, weekStart: 'monday', vibrate: true, finishToast: true, finishToastSec: 3, finishStyle: 'banner', finishSound: false, approvalSound: false, notifySound: false, tapSound: false, minimizeButton: false, finishTone: 'rising', approvalTone: 'beeps', notifyTone: 'beeps', finishSoundVolume: 70, volumeKeys: true, artTint: true, nightWhenUnreachable: false, unreachableNightDelayMin: 5, proximityWake: true, orientation: 'landscape', tabletRows: false, phoneCardEdit: false, theme: 'default', accent: '#2dd4bf' })) cfg.display[k] ??= v;
+    showSeconds: true, newYearShow: true, weekStart: 'monday', vibrate: true, finishToast: true, finishToastSec: 3, finishStyle: 'banner', finishSound: false, approvalSound: false, notifySound: false, tapSound: false, minimizeButton: false, finishTone: 'rising', approvalTone: 'beeps', notifyTone: 'beeps', finishSoundVolume: 70, volumeKeys: true, vibratePageWrap: true, artTint: true, nightWhenUnreachable: false, unreachableNightDelayMin: 5, proximityWake: true, orientation: 'landscape', tabletRows: false, phoneCardEdit: false, theme: 'default', accent: '#2dd4bf' })) cfg.display[k] ??= v;
+  cfg.display.vibratePageWrap = cfg.display.vibratePageWrap !== false; // on unless a real false
   cfg.display.minimizeButton = cfg.display.minimizeButton === true; // the agent reads only a real true, so the box must not show a stored "true" text as on
   cfg.charge ??= { enabled: false, min: 50, max: 80, method: 'ha' };
   cfg.steam ??= { enabled: false };

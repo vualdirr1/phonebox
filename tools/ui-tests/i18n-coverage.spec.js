@@ -107,7 +107,7 @@ test('the settings page shows no English left in Vietnamese, with every section 
     // a service's tile names its widgets, and Vietnamese says widget too
     'Widget: Gitea', 'Widget: NAS', 'Widget: Camera', 'Widget: MQTT', 'Widget: Slack', 'Widget: Jellyfin', 'Widget: llama-swap',
     'Control Deck', 'PhoneBox', 'Spotify', 'Claude', 'Claude Code', 'Codex', 'GitHub', 'OBS Studio', 'Home Assistant',
-    'Discord', 'Antigravity', 'Mistral Vibe', 'Command Code', 'OpenCode Go', 'Kimi for Coding', 'Tailscale', 'Windows', 'macOS', 'Linux', 'Android', 'WebView',
+    'Discord', 'Antigravity', 'Mistral Vibe', 'Command Code', 'OpenCode Go', 'Kimi for Coding', 'StepFun', 'Tailscale', 'Windows', 'macOS', 'Linux', 'Android', 'WebView',
     'Windows Terminal', 'File Explorer (args: folder)', 'Task Manager', 'AppID', 'PowerShell',
     'JSON', 'HTTPS', 'USB', 'Wi-Fi', 'MIDI', 'OSC', 'SPA', 'CodexBar', 'radio-browser.info',
     'SoundVolumeView', 'xdotool', 'wtype', 'soffice', 'POWERPNT', 'VS Code', 'Strip[0].Gain',

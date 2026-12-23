@@ -124,6 +124,9 @@ test('Control Deck shows the group its list names, and the whole card without on
   const visible = () => parts.evaluateAll((els) => els.filter((e) => e.offsetParent && e.dataset.part && e.dataset.part !== 'all').map((e) => e.dataset.part));
   expect([...new Set(await visible())]).toEqual(['media']);
   await expect(page.locator('#nav a[aria-current="page"]')).toHaveAttribute('href', '#s/system/control/media');
+  await expect(page.locator('#cdOutputs')).toBeHidden();
+  await page.goto('/settings/#s/system/control/audio');
+  await expect(page.locator('#cdOutputs')).toBeVisible(); // the outputs the audio widgets list
   await page.goto('/settings/#s/system/control');
   expect(new Set(await visible()).size).toBeGreaterThan(2);
   // every group of the list has something in it
