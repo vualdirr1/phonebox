@@ -1271,9 +1271,17 @@ export function wxBlock(opts = {}) {
 }
 
 // ---------------------------------------------------------------- status line (clock widget)
+/** What the preview knows of the phone it stands for (its link and battery), from the settings page. */
+let previewPhone = null;
+/** This phone's battery ({ level, plugged, temp… }), or null: not in the app. The preview has the battery its phone reported. */
+export function ownBattery() {
+  if (PREVIEW) return previewPhone?.battery || null;
+  try { return bridge?.battery ? JSON.parse(bridge.battery()) : null; } catch (_) { return null; }
+}
 export function phoneBattery() {
-  if (!bridge) return '';
-  try { const b = JSON.parse(bridge.battery()); return rich(`📱 ${b.level}%${b.plugged ? ' ⚡' : ''}`); } catch (_) { return ''; }
+  const b = ownBattery();
+  if (!b) return '';
+  try { return rich(`📱 ${b.level}%${b.plugged ? ' ⚡' : ''}`); } catch (_) { return ''; }
 }
 
 export function quotaProviders() { return D.quotas?.providers || []; }
@@ -1338,7 +1346,7 @@ export function olderVersion(a, b) {
 
 export function renderStatus(el, o = {}) {
   el.pbStatusOptions = o; // for onAppUpdate, which redraws the line at once
-  const via = transport();
+  const via = PREVIEW ? previewPhone?.via || '' : transport();
   const name = online ? (D.state?.host || 'PC') + (via === 'wifi' ? ' · ' + t('status.wiFi') : via === 'usb' ? ' · ' + t('status.usb') : '') : online === false ? t('panel.pcNotConnected') : t('panel.connecting');
   const kids = [h('span', 'dot ' + (online ? 'on' : online === false ? 'off' : '')), h('span', null, name)];
   const bat = phoneBattery();
@@ -5908,6 +5916,53 @@ function syncBluetoothMic(m) {
   try { bridge?.setBluetoothMic?.(want); } catch (_) {}
 }
 
+/** One sample of the computer for the charts. */
+function recordSample(pc, ping) {
+  pushHist('cpu', pc.cpu);
+  pushHist('gpu', pc.gpu?.util);
+  pushHist('ram', pc.ramUsedGb);
+  // no swap, or an agent that doesn't measure it (Windows): no samples rather than a measured 0, so a chart shows
+  // nothing for it instead of a flat line at zero
+  if (pc.swapTotalGb != null) pushHist('swap', pc.swapUsedGb); else hist.swap.length = 0;
+  const mem = gpuMem(pc.gpu);
+  pushHist('vram', mem ? (mem.used / mem.total) * 100 : 0);
+  pushHist('down', pc.netDownBps);
+  pushHist('up', pc.netUpBps);
+  pushHist('ping', ping);
+  pushHist('gputemp', pc.gpu?.temp);
+  pushHist('cputemp', pc.cpuTemp);
+  pushHist('hotspot', pc.gpu?.hotSpot);
+  pushHist('gpupower', pc.gpu?.power ?? pc.gpu?.powerPct);
+  pushHist('gpuclock', pc.gpu?.clock);
+  pushHist('cpupower', pc.cpuPower);
+  if (pc.battery?.percent != null) pushHist('pcbattery', pc.battery.percent);
+  const clocks = cpuClocks(pc);
+  for (const key of Object.keys(hist)) {
+    if (key.startsWith('cpuclock') && !clocks.has(key)) {
+      if (key.startsWith('cpuclockcore:')) delete hist[key];
+      else hist[key].length = 0;
+    }
+  }
+  for (const [key, value] of clocks) {
+    if (!hist[key]) hist[key] = [];
+    pushHist(key, value);
+  }
+  // one series per drive, keyed by its unique id, so a chart of any drive has its history whichever one a
+  // widget picks — two mounts sharing a short label (/mnt/a/data, /mnt/b/data) keep separate series;
+  // drop series for drives no longer reported so a drive returning later does not show stale history as recent
+  const seenDisks = new Set();
+  for (const dk of Array.isArray(pc.disks) ? pc.disks : []) {
+    if (!dk || typeof dk.name !== 'string' || !(dk.totalGb > 0)) continue;
+    const k = diskHistKey(dk);
+    seenDisks.add(k);
+    if (!hist[k]) hist[k] = [];
+    pushHist(k, diskPct(dk));
+  }
+  for (const key of Object.keys(hist)) {
+    if (key.startsWith('disk:') && !seenDisks.has(key)) delete hist[key];
+  }
+}
+
 export function applyState(s, replayGen = null) {
   lastStateAt = Date.now();
   // compares the agent's wall clock across responses: if the PC's clock steps back (NTP), polled events are
@@ -5948,49 +6003,7 @@ export function applyState(s, replayGen = null) {
     if (pc && (pc.seq == null || pc.seq !== histSeq || (pc.runId ?? null) !== histRunId)) {
       histSeq = pc.seq ?? null;
       histRunId = pc.runId ?? null;
-      pushHist('cpu', pc.cpu);
-      pushHist('gpu', pc.gpu?.util);
-      pushHist('ram', pc.ramUsedGb);
-      // no swap, or an agent that doesn't measure it (Windows): no samples rather than a measured 0, so a chart shows
-      // nothing for it instead of a flat line at zero
-      if (pc.swapTotalGb != null) pushHist('swap', pc.swapUsedGb); else hist.swap.length = 0;
-      const mem = gpuMem(pc.gpu);
-      pushHist('vram', mem ? (mem.used / mem.total) * 100 : 0);
-      pushHist('down', pc.netDownBps);
-      pushHist('up', pc.netUpBps);
-      pushHist('ping', s.ping?.ms);
-      pushHist('gputemp', pc.gpu?.temp);
-      pushHist('cputemp', pc.cpuTemp);
-      pushHist('hotspot', pc.gpu?.hotSpot);
-      pushHist('gpupower', pc.gpu?.power ?? pc.gpu?.powerPct);
-      pushHist('gpuclock', pc.gpu?.clock);
-      pushHist('cpupower', pc.cpuPower);
-      if (pc.battery?.percent != null) pushHist('pcbattery', pc.battery.percent);
-      const clocks = cpuClocks(pc);
-      for (const key of Object.keys(hist)) {
-        if (key.startsWith('cpuclock') && !clocks.has(key)) {
-          if (key.startsWith('cpuclockcore:')) delete hist[key];
-          else hist[key].length = 0;
-        }
-      }
-      for (const [key, value] of clocks) {
-        if (!hist[key]) hist[key] = [];
-        pushHist(key, value);
-      }
-      // one series per drive, keyed by its unique id, so a chart of any drive has its history whichever one a
-      // widget picks — two mounts sharing a short label (/mnt/a/data, /mnt/b/data) keep separate series;
-      // drop series for drives no longer reported so a drive returning later does not show stale history as recent
-      const seenDisks = new Set();
-      for (const dk of Array.isArray(pc.disks) ? pc.disks : []) {
-        if (!dk || typeof dk.name !== 'string' || !(dk.totalGb > 0)) continue;
-        const k = diskHistKey(dk);
-        seenDisks.add(k);
-        if (!hist[k]) hist[k] = [];
-        pushHist(k, diskPct(dk));
-      }
-      for (const key of Object.keys(hist)) {
-        if (key.startsWith('disk:') && !seenDisks.has(key)) delete hist[key];
-      }
+      recordSample(pc, s.ping?.ms);
     }
   }
   emit('state');
@@ -6136,13 +6149,33 @@ document.addEventListener('visibilitychange', () => {
 // the phone's song at once: with the computer off no state frame comes to ask for it, and the push from onResume runs before this
 // page has loaded
 window.onPhoneMedia(bridge?.phoneMedia?.() ?? 'null');
-poll();
+// the preview's charts start with what the computer measured before it was opened, as on a phone that was on all along
+if (PREVIEW) loadPastSamples().finally(poll); else poll();
+
+async function loadPastSamples() {
+  try {
+    for (const { pc, ping } of await api('/preview/history')) {
+      histSeq = pc.seq ?? null;
+      histRunId = pc.runId ?? null;
+      recordSample(pc, ping);
+    }
+  } catch (_) {} // an older agent, or the demo: they start empty
+}
 
 if (PREVIEW) {
-  let weatherKey = '';
+  let weatherKey = '', fontUrl = '';
+  // the phone's own Roboto, with every weight: a computer has none, or only the regular one
+  const useFont = (url) => {
+    if (!url || url === fontUrl) return;
+    fontUrl = url;
+    const face = new FontFace('Roboto', `url("${url}")`, { weight: '100 900' });
+    face.load().then(() => { document.fonts.add(face); window.dispatchEvent(new Event('resize')); }).catch(() => {});
+  };
   window.addEventListener('message', (e) => {
     if (e.origin !== location.origin || e.data?.type !== 'phonebox-preview') return;
     const c = e.data.config || {};
+    previewPhone = e.data.phone || null;
+    useFont(previewPhone?.font);
     // no night screen and no idle return in the preview
     cfg = { ...DEFAULT_CFG, ...c, night: { ...(c.night || {}), enabled: false }, display: { ...(c.display || {}), idleReturnSec: 0 } };
     buildLayout();

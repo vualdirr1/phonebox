@@ -234,6 +234,7 @@ builder.Services.AddSingleton(sp => new HostFailure(() => sp.GetServices<IHosted
 builder.Services.AddHostedService(sp => sp.GetRequiredService<HostFailure>());
 
 var app = builder.Build();
+app.Services.GetRequiredService<SystemMonitor>().PingMs = () => app.Services.GetRequiredService<PingMonitor>().Snapshot()?.Ms;
 StateParts.Log = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("PhoneBox.Agent.StateParts");
 
 // The first start of a version with trusted USB phones keeps the phones the agent already used, and, for a moment, those
@@ -1493,6 +1494,7 @@ app.MapPost("/api/phone/battery", (HttpRequest request, int level, bool plugged,
 {
     ChargeGuard.Report(level, plugged, temp, source, usb);
     PhoneRegistry.SetViewport(request.Headers["X-PhoneBox-Device"].ToString(), viewWidth, viewHeight, insets);
+    PhoneRegistry.SetBattery(request.Headers["X-PhoneBox-Device"].ToString(), level, plugged);
     return Results.Ok();
 });
 app.MapGet("/api/charge", async (ChargeGuard guard, AdbReverse adb, CancellationToken ct) => Results.Json(guard.Status(await adb.AndroidLimitsChargeAsync(ct))));
@@ -2031,6 +2033,18 @@ app.MapDelete("/api/settings/wallpaper", (HttpRequest req, ConfigStore cfg, Wall
 });
 
 // Phones that have talked to this agent, with their settings (Settings › Phones).
+// For the settings page's live preview (local port only: neither is on the Wi-Fi allow-list): the samples its charts start
+// with, and the font of a phone on the cable.
+app.MapGet("/api/preview/history", (SystemMonitor monitor) => Results.Json(monitor.History()));
+var phoneFont = new PhoneFont();
+app.MapGet("/api/preview/font", async (string phone, AdbReverse adb, HttpResponse res) =>
+{
+    if (PhoneRegistry.All().FirstOrDefault(p => p.Id == phone) is not { } seen || adb.ResolveAdb() is not { } exe
+        || PhoneCutouts.SerialOf(seen, adb.DeviceList, adb.Names.Snapshot()) is not { } serial
+        || await phoneFont.GetAsync(exe, serial) is not { } font) return Results.NotFound();
+    res.Headers.CacheControl = "private, max-age=3600";
+    return Results.Bytes(font, "font/ttf");
+});
 var phoneCutouts = new PhoneCutouts();
 app.MapGet("/api/phones", async (ConfigStore cfg, AdbReverse adb) =>
 {
@@ -2053,6 +2067,7 @@ app.MapGet("/api/phones", async (ConfigStore cfg, AdbReverse adb) =>
         appVersion = s?.AppVersion,
         viewport = s?.Viewport,
         insets = insets.GetValueOrDefault(id),
+        battery = s?.Battery,
         chromium = s?.Engine,
         webviewProblem = s is null ? null : WebViewDoctor.Diagnose(s.WebView, s.Model, s.Engine),
         name = c.Phones.FirstOrDefault(p => p.Id == id)?.Name,

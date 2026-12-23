@@ -2293,7 +2293,7 @@ codex</pre>
 const t = (k, v) => (window.PhoneBoxI18n ? window.PhoneBoxI18n.t(k, v) : k);
 const tc = (s) => (window.PhoneBoxI18n?.tc ? window.PhoneBoxI18n.tc(s) : s);
 let appearancePreviewFrame = null, appearancePreviewReady = false, appearancePreviewObserver = null;
-let homeFrame = null, homeReady = false;
+let homeFrame = null, homeReady = false, previewPhoneSent = '';
 const $ = (id) => document.getElementById(id);
 const h = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -2730,6 +2730,7 @@ function syncPreviewViewports() {
   fitPreview();
   fitAppearancePreview();
   fitHomePreview();
+  if (JSON.stringify(previewPhoneInfo()) !== previewPhoneSent) queuePreview();
 }
 
 function fitPreviewFrame(container, frame, viewport) {
@@ -3359,8 +3360,16 @@ function updateStageText() {
   if (previewFrame) previewFrame.title = t('s.pages.livePreview');
 }
 
+/** What the preview shows of the phone it stands for besides its screen: its link, battery and font (null: no phone). */
+function previewPhoneInfo() {
+  const p = previewPhones.find(p => p.id === (previewDeviceId || automaticPreviewDeviceId));
+  return p ? { via: p.via === 'USB' ? 'usb' : p.via === 'Wi-Fi' ? 'wifi' : '', battery: p.battery || null,
+    font: p.via === 'USB' ? '/api/preview/font?phone=' + encodeURIComponent(p.id) : null } : null;
+}
 function sendPreview() {
   if (!cfg) return;
+  const phone = previewPhoneInfo();
+  previewPhoneSent = JSON.stringify(phone);
   const config = JSON.parse(JSON.stringify(cfg));
   // the settings file has no wallpaper revision (the agent adds it for the phone): the preview gets the picture shown
   // here, so the darkening and blur being edited can be seen on it
@@ -3389,10 +3398,10 @@ function sendPreview() {
     if (pic?.rev != null) { s.iconRev = pic.rev; s.iconUpload = pic.upload; }
   }
   if (previewFrame && previewReady)
-    previewFrame.contentWindow.postMessage({ type: 'phonebox-preview', config, page: selPage }, location.origin);
-  if (homeFrame && homeReady) homeFrame.contentWindow.postMessage({ type: 'phonebox-preview', config, page: selPage }, location.origin);
+    previewFrame.contentWindow.postMessage({ type: 'phonebox-preview', config, phone, page: selPage }, location.origin);
+  if (homeFrame && homeReady) homeFrame.contentWindow.postMessage({ type: 'phonebox-preview', config, phone, page: selPage }, location.origin);
   if (appearancePreviewFrame && appearancePreviewReady)
-    appearancePreviewFrame.contentWindow.postMessage({ type: 'phonebox-preview', config, page: Number($('appearancePreviewPage')?.value || 0) }, location.origin);
+    appearancePreviewFrame.contentWindow.postMessage({ type: 'phonebox-preview', config, phone, page: Number($('appearancePreviewPage')?.value || 0) }, location.origin);
 }
 function queuePreview() { clearTimeout(previewTimer); previewTimer = setTimeout(sendPreview, 120); }
 

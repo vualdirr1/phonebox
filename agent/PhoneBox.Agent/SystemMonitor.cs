@@ -98,8 +98,27 @@ public sealed partial class SystemMonitor(ILogger<SystemMonitor> log, ConfigStor
     internal bool PanelReading =>
         Environment.TickCount64 - Volatile.Read(ref _lastRead) < (long)NvidiaDemand.ReadWindow.TotalMilliseconds;
 
-    internal void PublishSample(PcSnapshot sample) =>
-        _snap = sample with { Seq = ++_seq, RunId = _runId };
+    /// <summary>How many samples a chart shows (HIST in the panel's main.js).</summary>
+    internal const int HistoryLength = 90;
+    internal sealed record PastSample(PcSnapshot Pc, double? Ping);
+    private readonly Queue<PastSample> _history = new(HistoryLength);
+    /// <summary>The ping kept with each sample; set at start.</summary>
+    internal Func<double?>? PingMs { get; set; }
+
+    /// <summary>The last samples, oldest first: the settings page's preview starts its charts with them, as a phone that
+    /// has been on for a while.</summary>
+    internal PastSample[] History() { lock (_history) return [.. _history]; }
+
+    internal void PublishSample(PcSnapshot sample)
+    {
+        var snap = sample with { Seq = ++_seq, RunId = _runId };
+        _snap = snap;
+        lock (_history)
+        {
+            if (_history.Count == HistoryLength) _history.Dequeue();
+            _history.Enqueue(new PastSample(snap, PingMs?.Invoke()));
+        }
+    }
 
     protected override async Task ExecuteAsync(CancellationToken ct)
     {

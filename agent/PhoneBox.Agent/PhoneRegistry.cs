@@ -3,10 +3,11 @@ using System.Collections.Concurrent;
 namespace PhoneBox.Agent;
 
 public sealed record PhoneViewport(int Width, int Height);
+public sealed record PhoneBattery(int Level, bool Plugged);
 /// <param name="Engine">The WebView's Chromium milestone from its user agent, when the phone app sends it (#1255).</param>
 /// <param name="AppVersion">The phone app's own version (its X-PhoneBox-App), kept for each phone (#951).</param>
 /// <param name="Insets">The strips its pages keep clear, when the phone app reports them (else see <see cref="PhoneCutouts"/>).</param>
-public sealed record PhoneSeen(string Id, string Model, long LastSeen, string Via, string? WebView = null, PhoneViewport? Viewport = null, int? Engine = null, string? AppVersion = null, PhoneInsets? Insets = null);
+public sealed record PhoneSeen(string Id, string Model, long LastSeen, string Via, string? WebView = null, PhoneViewport? Viewport = null, int? Engine = null, string? AppVersion = null, PhoneInsets? Insets = null, PhoneBattery? Battery = null);
 
 /// <summary>
 /// The phones that talk to this agent (they send X-PhoneBox-Device / X-PhoneBox-Model), so the settings can give each
@@ -38,7 +39,7 @@ public static class PhoneRegistry
         var version = CleanAppVersion(appVersion);
         var current = new PhoneSeen(deviceId, model, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), via, normalized, Engine: major, AppVersion: version);
         // a request without the version (a browser, an older app) leaves the one this phone last reported
-        Seen.AddOrUpdate(deviceId, current, (_, previous) => current with { Viewport = previous.Viewport, Insets = previous.Insets, AppVersion = version ?? previous.AppVersion });
+        Seen.AddOrUpdate(deviceId, current, (_, previous) => current with { Viewport = previous.Viewport, Insets = previous.Insets, Battery = previous.Battery, AppVersion = version ?? previous.AppVersion });
         var problem = WebViewDoctor.Diagnose(normalized, model, major);
         lock (WarningGate)
         {
@@ -59,6 +60,13 @@ public static class PhoneRegistry
             || !Seen.TryGetValue(id, out var current)) return;
         var viewport = new PhoneViewport(width.Value, height.Value);
         Seen.AddOrUpdate(id, current, (_, previous) => previous with { Viewport = viewport, Insets = PhoneCutouts.FromReport(insets, viewport) });
+    }
+
+    /// <summary>The phone's own battery, for the preview's clock and battery widgets.</summary>
+    internal static void SetBattery(string id, int level, bool plugged)
+    {
+        if (level is < 0 or > 100 || !Seen.TryGetValue(id, out var current)) return;
+        Seen.AddOrUpdate(id, current, (_, previous) => previous with { Battery = new PhoneBattery(level, plugged) });
     }
 
     public static IReadOnlyCollection<PhoneSeen> All() => Seen.Values.ToList();
