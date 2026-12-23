@@ -459,7 +459,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "s.unsavedChanges": "未保存の変更",
       "s.restartApply": "適用するために再起動",
       "s.openOnPhone": "電話で開く",
-      "s.revert": "元に戻す",
+      "s.revert": "変更を破棄",
       "s.save": "保存",
       "s.nav.pages": "ページ",
       "s.nav.shortcuts": "ショートカット",

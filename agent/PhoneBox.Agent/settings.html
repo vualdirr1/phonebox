@@ -10361,7 +10361,7 @@ function trDrawList() {
 
 $('save').onclick = save;
 // one step in the pictures' queue: a picture chosen while it waits is uploaded after it, never halfway through
-$('revert').onclick = () => !phoneActionPending && queuePicture(() => { cfg = JSON.parse(saved); redrawSettings(); changed(); return restorePictures(); });
+$('revert').onclick = () => !phoneActionPending && queuePicture(() => { cfg = JSON.parse(saved); historyTime = 0; /* a step of its own, so Undo brings everything back */ redrawSettings(); changed(); return restorePictures(); });
 $('undo').onclick = () => moveHistory(-1);
 $('redo').onclick = () => moveHistory(1);
 // in a text field the keys keep undoing the typing itself

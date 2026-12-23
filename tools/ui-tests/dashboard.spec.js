@@ -195,3 +195,35 @@ test('loading the settings reads the sounds and Android\'s charge limit at once'
   });
   expect(asked.sort()).toEqual(['charge', 'sounds']);
 });
+
+test('Undo and Revert never share a name, and Undo brings back what Revert dropped', async ({ page }) => {
+  await page.goto('/settings/#pages');
+  await expect(page.locator('#palette .pal').first()).toBeVisible();
+  const same = await page.evaluate(async () => {
+    const select = document.getElementById('langSel'), out = [];
+    for (const { value } of [...select.options].filter((o) => o.value)) {
+      select.value = value;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 60));
+      const undo = document.getElementById('undo').title.trim(), revert = document.getElementById('revert').textContent.trim();
+      if (!revert || undo.toLowerCase() === revert.toLowerCase()) out.push(`${value}: ${revert}`);
+    }
+    return out;
+  });
+  expect(same).toEqual([]);
+
+  await page.reload();
+  await expect(page.locator('#palette .pal').first()).toBeVisible();
+  const edited = await page.evaluate(() => { // the edit and Revert come faster than typing: still two steps
+    cfg.pages[0].title = 'Kept';
+    changed();
+    document.getElementById('revert').click();
+    return true;
+  });
+  expect(edited).toBe(true);
+  await expect(page.locator('#revert')).toBeDisabled();
+  expect(await page.evaluate(() => cfg.pages[0].title)).not.toBe('Kept');
+  await page.locator('#undo').click();
+  await expect.poll(() => page.evaluate(() => cfg.pages[0].title)).toBe('Kept');
+  await expect(page.locator('#save')).toBeEnabled();
+});

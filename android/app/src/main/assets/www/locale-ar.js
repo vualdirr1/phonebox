@@ -459,7 +459,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "s.unsavedChanges": "التغييرات غير المحفوظة",
       "s.restartApply": "إعادة التشغيل للتطبيق",
       "s.openOnPhone": "مفتوح على الهاتف",
-      "s.revert": "تراجع",
+      "s.revert": "تجاهل التغييرات",
       "s.save": "حفظ",
       "s.nav.pages": "الصفحات",
       "s.nav.shortcuts": "الاختصارات",
