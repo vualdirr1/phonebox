@@ -146,7 +146,7 @@
       // Use the cutout strip (#1940): the chosen padding without the safe-area insets; the 17 px floor for the page
       // dots and the clearances for a sub-page's back button and the burn-in shift still apply.
       const insets = !options.cutoutEdges;
-      const padding = (edge, min = 0) => `max(${appearance.pagePadding}px, ${min}px, ${insets ? `env(safe-area-inset-${edge}), ` : ''}var(--sub-clear-${edge}, 0px), var(--shift-clear-${edge}, var(--page-shift-margin, 0px)))`;
+      const padding = (edge, min = 0) => `max(${appearance.pagePadding}px, ${min}px, ${insets ? `var(--safe-${edge}), ` : ''}var(--sub-clear-${edge}, 0px), var(--shift-clear-${edge}, var(--page-shift-margin, 0px)))`;
       element.style.padding = [padding('top'), padding('right'), padding('bottom', 17), padding('left')].join(' ');
     } else element.style.padding = '';
   }

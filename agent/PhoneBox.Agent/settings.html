@@ -2293,6 +2293,7 @@ codex</pre>
 const t = (k, v) => (window.PhoneBoxI18n ? window.PhoneBoxI18n.t(k, v) : k);
 const tc = (s) => (window.PhoneBoxI18n?.tc ? window.PhoneBoxI18n.tc(s) : s);
 let appearancePreviewFrame = null, appearancePreviewReady = false, appearancePreviewObserver = null;
+let homeFrame = null, homeReady = false;
 const $ = (id) => document.getElementById(id);
 const h = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -2700,9 +2701,11 @@ function tidyUpright(page) {
 let previewPhones = [], previewDeviceId = '', automaticPreviewDeviceId = '';
 function previewViewport(fallback) {
   const phone = previewPhones.find(p => p.id === (previewDeviceId || automaticPreviewDeviceId));
-  const v = phone?.viewport ?? { width: fallback.previewW, height: fallback.previewH };
-  // upright: the phone's own screen turned on its side
-  return fallback.upright ? { width: Math.min(v.width, v.height), height: Math.max(v.width, v.height) } : v;
+  const v = { ...(phone?.viewport ?? { width: fallback.previewW, height: fallback.previewH }), insets: phone?.insets ?? null };
+  if (!fallback.upright || v.height >= v.width) return v;
+  // upright: the phone's own screen turned on its side, the camera's strip at the top
+  const i = v.insets;
+  return { width: v.height, height: v.width, insets: i && { left: 0, right: 0, top: Math.max(i.left, i.right), bottom: Math.min(i.left, i.right) } };
 }
 
 function syncPreviewDeviceSelectors() {
@@ -2726,6 +2729,7 @@ function syncPreviewViewports() {
   if (cfg && gridLib && canvas?.dataset.upright && canvas.dataset.upright !== uprightKey()) renderCanvas();
   fitPreview();
   fitAppearancePreview();
+  fitHomePreview();
 }
 
 function fitPreviewFrame(container, frame, viewport) {
@@ -2735,6 +2739,21 @@ function fitPreviewFrame(container, frame, viewport) {
   frame.style.width = width + 'px';
   frame.style.height = height + 'px';
   frame.style.transform = `scale(${container.clientWidth / width})`;
+  setPreviewInsets(frame, viewport.insets);
+}
+/** The strips the phone keeps clear along its camera: without them the preview's cards are wider than the phone's, and
+ *  what they hold is laid out differently (two columns of sessions for one). */
+function setPreviewInsets(frame, insets) {
+  const root = frame.contentDocument?.documentElement;
+  if (!root) return;
+  let turned = false;
+  for (const side of ['left', 'top', 'right', 'bottom']) {
+    const name = '--safe-' + side, value = insets ? (+insets[side] || 0) + 'px' : '';
+    if (root.style.getPropertyValue(name) === value) continue;
+    root.style.setProperty(name, value);
+    turned = true;
+  }
+  if (turned) frame.contentWindow.dispatchEvent(new Event('resize')); // widgets that measure themselves do so again
 }
 const gridCols = () => editorScreen().cols;
 const gridRows = () => editorScreen().rows;
@@ -3385,6 +3404,7 @@ window.addEventListener('message', (e) => {
   if (e.source === homeFrame?.contentWindow) homeReady = true;
   if (e.source === previewFrame?.contentWindow) previewReady = true;
   if (e.source === appearancePreviewFrame?.contentWindow) appearancePreviewReady = true;
+  fitPreview(); fitAppearancePreview(); fitHomePreview(); // the camera's strip goes into the document that just loaded
   sendPreview();
 });
 for (const b of $('stageSeg').children) b.onclick = () => setStage(b.dataset.v);
@@ -11678,15 +11698,14 @@ function renderHome() {
     h('div', { class: 'home-tiles' }, ...tiles.map(([href, title, sub]) => h('a', { class: 'home-tile', href }, h('b', {}, title), h('span', {}, sub)))));
 }
 // the same panel as the editor's, on Home: loaded the first time Home is opened
-let homeFrame = null, homeReady = false;
 function openHomePreview() {
   if (homeFrame || !cfg) return;
   homeFrame = h('iframe', { src: '../panel/?preview=1', title: t('s.pages.livePreview') });
-  const box = $('homePreview'), fit = () => fitPreviewFrame(box, homeFrame, previewViewport(EDITOR_SCREENS.phone));
-  box.append(homeFrame);
-  new ResizeObserver(fit).observe(box);
-  fit();
+  $('homePreview').append(homeFrame);
+  new ResizeObserver(fitHomePreview).observe($('homePreview'));
+  fitHomePreview();
 }
+function fitHomePreview() { if (homeFrame) fitPreviewFrame($('homePreview'), homeFrame, previewViewport(EDITOR_SCREENS.phone)); }
 
 function refreshIndexStatus() {
   for (const a of document.querySelectorAll('#nav a[data-slug]')) {

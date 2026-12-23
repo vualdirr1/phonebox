@@ -6160,13 +6160,22 @@ if (PREVIEW) {
 }
 
 // ---------------------------------------------------------------- battery report (the agent's charge guard)
+/** The strips the pages keep clear along the camera cutout, "left,top,right,bottom" in CSS pixels: the settings page's preview keeps them too. */
+function safeInsets() {
+  const probe = document.createElement('i');
+  probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left)';
+  document.body.append(probe);
+  const s = getComputedStyle(probe), sides = [s.paddingLeft, s.paddingTop, s.paddingRight, s.paddingBottom].map((v) => +(parseFloat(v) || 0).toFixed(2));
+  probe.remove();
+  return sides.join(',');
+}
 function reportBattery() {
   if (PREVIEW || !bridge?.battery || !online) return;
   try {
     const b = JSON.parse(bridge.battery());
     // the phone's view of its USB link lets the agent explain a cable that only charges (see UsbDoctor.cs)
     const usb = b.usb ? ['connected', 'configured', 'adb'].filter((k) => b.usb[k]).join(',') || 'none' : '';
-    if (b.level >= 0) api(`/phone/battery?level=${b.level}&plugged=${!!b.plugged}&temp=${b.temp || 0}&source=${b.source || ''}&usb=${usb}&viewWidth=${window.innerWidth}&viewHeight=${window.innerHeight}`, 'POST', 4000).catch(() => {});
+    if (b.level >= 0) api(`/phone/battery?level=${b.level}&plugged=${!!b.plugged}&temp=${b.temp || 0}&source=${b.source || ''}&usb=${usb}&viewWidth=${window.innerWidth}&viewHeight=${window.innerHeight}&insets=${safeInsets()}`, 'POST', 4000).catch(() => {});
   } catch (_) {}
 }
 let resizeReportTimer;

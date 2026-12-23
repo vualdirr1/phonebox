@@ -1489,10 +1489,10 @@ app.MapPost("/api/rules/test", (RuleConfig rule, RuleEngine rules) =>
 BridgeApi.Map(app, gate);
 
 // The phone reports its battery (charge guard); the settings show the guard's state and can switch the power to test it.
-app.MapPost("/api/phone/battery", (HttpRequest request, int level, bool plugged, double? temp, string? source, string? usb, int? viewWidth, int? viewHeight) =>
+app.MapPost("/api/phone/battery", (HttpRequest request, int level, bool plugged, double? temp, string? source, string? usb, int? viewWidth, int? viewHeight, string? insets) =>
 {
     ChargeGuard.Report(level, plugged, temp, source, usb);
-    PhoneRegistry.SetViewport(request.Headers["X-PhoneBox-Device"].ToString(), viewWidth, viewHeight);
+    PhoneRegistry.SetViewport(request.Headers["X-PhoneBox-Device"].ToString(), viewWidth, viewHeight, insets);
     return Results.Ok();
 });
 app.MapGet("/api/charge", async (ChargeGuard guard, AdbReverse adb, CancellationToken ct) => Results.Json(guard.Status(await adb.AndroidLimitsChargeAsync(ct))));
@@ -2031,11 +2031,18 @@ app.MapDelete("/api/settings/wallpaper", (HttpRequest req, ConfigStore cfg, Wall
 });
 
 // Phones that have talked to this agent, with their settings (Settings › Phones).
-app.MapGet("/api/phones", (ConfigStore cfg) =>
+var phoneCutouts = new PhoneCutouts();
+app.MapGet("/api/phones", async (ConfigStore cfg, AdbReverse adb) =>
 {
     var c = cfg.Get();
     var seen = PhoneRegistry.All().ToDictionary(p => p.Id);
-    var ids = seen.Keys.Union(c.Phones.Select(p => p.Id)).Where(id => !c.IsPhoneBlocked(id));
+    var ids = seen.Keys.Union(c.Phones.Select(p => p.Id)).Where(id => !c.IsPhoneBlocked(id)).ToList();
+    // the strip along the camera, for the live preview: from the phone app, else over adb from a phone on the cable
+    var insets = new Dictionary<string, PhoneInsets?>();
+    var recently = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - 60_000;
+    foreach (var p in seen.Values.Where(p => ids.Contains(p.Id) && p.Viewport is not null && p.LastSeen >= recently))
+        insets[p.Id] = p.Insets ?? (PhoneCutouts.SerialOf(p, adb.DeviceList, adb.Names.Snapshot()) is { } serial
+            ? await phoneCutouts.GetAsync(adb.ResolveAdb(), serial, p.Viewport!) : null);
     return Results.Json(ids.Select(id => new
     {
         id,
@@ -2045,6 +2052,7 @@ app.MapGet("/api/phones", (ConfigStore cfg) =>
         webView = s?.WebView,
         appVersion = s?.AppVersion,
         viewport = s?.Viewport,
+        insets = insets.GetValueOrDefault(id),
         chromium = s?.Engine,
         webviewProblem = s is null ? null : WebViewDoctor.Diagnose(s.WebView, s.Model, s.Engine),
         name = c.Phones.FirstOrDefault(p => p.Id == id)?.Name,
