@@ -68,3 +68,32 @@ test('Revert is held off while Disconnect waits for the agent, so it cannot undo
   await expect.poll(() => page.evaluate(() => cfg.blockedPhoneIds)).toEqual(['phone1']);
   await expect(page.locator('#revert')).toBeEnabled();
 });
+
+test('Undo after Disconnect takes back the edits only, never the block or the old Wi-Fi key', async ({ page }) => {
+  await setup(page, 'ok');
+  await page.evaluate(() => {
+    cfg.lan = { ...cfg.lan, token: 'old-key' };
+    cfg.phones = [{ id: 'phone1', name: 'Pixel' }];
+    saved = JSON.stringify(cfg);
+    resetHistory();
+    cfg.title = 'an unsaved edit'; changed();
+    const inner = window.fetch;
+    window.fetch = async (input, init) => String(input).endsWith('/api/settings') && window.disconnects
+      ? Response.json({ ...(await (await inner(input, init)).json()), lan: { token: 'new-key' } })
+      : inner(input, init);
+  });
+  page.once('dialog', (d) => d.accept());
+  await page.locator('#phoneList button', { hasText: await page.evaluate(() => window.PhoneBoxI18n.t('s.phones.disconnect')) }).click();
+  await expect.poll(() => page.evaluate(() => cfg.blockedPhoneIds)).toEqual(['phone1']);
+  const kept = () => page.evaluate(() => ({ blocked: cfg.blockedPhoneIds, key: cfg.lan.token, phones: cfg.phones, title: cfg.title }));
+  const access = { blocked: ['phone1'], key: 'new-key', phones: [] };
+  await expect(page.locator('#undo')).toBeEnabled();
+  await page.locator('#undo').click();
+  await expect.poll(async () => (await kept()).title).not.toBe('an unsaved edit');
+  expect(await kept()).toMatchObject(access);
+  await expect(page.locator('#undo')).toBeDisabled(); // the disconnect is not a step of its own
+  await expect(page.locator('#save')).toBeDisabled();
+  await page.locator('#redo').click();
+  await expect.poll(async () => (await kept()).title).toBe('an unsaved edit');
+  expect(await kept()).toMatchObject(access);
+});

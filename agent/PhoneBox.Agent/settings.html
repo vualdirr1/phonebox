@@ -2581,6 +2581,14 @@ function recordHistory() {
   $('undo').disabled = phoneActionPending || historyAt <= 0;
   $('redo').disabled = phoneActionPending || historyAt >= history_.length - 1;
 }
+/** What the agent changed by itself (a phone disconnected, a USB phone trusted or ignored) goes into every step, as it goes
+ *  into `saved`: an Undo followed by Save would otherwise write the old Wi-Fi key and block list back. */
+function amendHistory(fix) {
+  const steps = history_.map((step) => { const s = JSON.parse(step); fix(s); return JSON.stringify(s); });
+  const same = (i) => i > 0 && steps[i] === steps[i - 1]; // a step that only edited what is gone now, such as that phone's name
+  historyAt -= steps.filter((_, i) => i <= historyAt && same(i)).length;
+  history_ = steps.filter((_, i) => !same(i));
+}
 function moveHistory(by) {
   if (phoneActionPending || !history_[historyAt + by]) return;
   queuePicture(() => { // like Revert: never between a picture's upload and its answer
@@ -5457,13 +5465,17 @@ async function phoneAccessAction(id, blocked, btn) {
     if (j.version) cfgVersion = j.version;
     cfg.blockedPhoneIds = Array.isArray(j.blockedPhoneIds) ? j.blockedPhoneIds : [];
     if (blocked && Array.isArray(cfg.phones)) cfg.phones = cfg.phones.filter((x) => x.id !== id);
-    try {
-      const s = JSON.parse(saved);
+    const amend = (s) => {
       s.blockedPhoneIds = cfg.blockedPhoneIds;
       if (blocked && Array.isArray(s.phones)) s.phones = s.phones.filter((x) => x.id !== id);
       if (blocked && cfg.lan?.token) s.lan = { ...(s.lan || {}), token: cfg.lan.token };
+    };
+    try {
+      const s = JSON.parse(saved);
+      amend(s);
       saved = JSON.stringify(s);
     } catch (_) {}
+    amendHistory(amend);
     changed();
     await loadPhones();
     loadInfo();
@@ -9264,6 +9276,10 @@ async function usbTrustRequest(serial, trust, btn) {
       if (!trust) s.ignoredDeviceSerials = ignored;
       saved = JSON.stringify(s);
     } catch (_) {}
+    amendHistory((s) => {
+      s.trustedUsbSerials = trusted;
+      if (!trust) s.ignoredDeviceSerials = [...new Set([...(s.ignoredDeviceSerials || []), serial])];
+    });
     toast(t(trust ? 's.conn.trustDone' : 's.conn.ignoreDone'));
     loadInfo();
   } catch (_) {
@@ -9684,8 +9700,8 @@ async function load({ keepView = false, submitted, submittedRows = null } = {}) 
     renderSettings();
   }
   resetHistory(); // after a save with newer edits too: the older steps lack what the agent added (ids, saved keys)
-  changed(); loadInfo(); loadPhones();
-  for (const poll of [renderKlipperState, renderOctoPrintState, renderTrueNasState, renderWebsitesState, renderBambuState, renderMqttState]) poll(); // Services and Home say at once what needs attention refreshSoundRevs(); pollCharge(true); // the settings menu names Android's charge limit from any section
+  changed(); loadInfo(); loadPhones(); refreshSoundRevs(); pollCharge(true); // the settings menu names Android's charge limit from any section
+  for (const poll of [renderKlipperState, renderOctoPrintState, renderTrueNasState, renderWebsitesState, renderBambuState, renderMqttState]) poll(); // Services and Home say at once what needs attention
   // the Appearance and Control Deck cards are drawn by their editors, so the index is rebuilt once they exist
   buildIndex({ keepView }); route({ keepView });
 }

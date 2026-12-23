@@ -13,7 +13,12 @@ test('a service that reports an error is listed on Home, first in Services and c
   await open(page, '#home');
   await expect(page.locator('#homeFixes')).toContainText('No problem reported');
   await expect(page.locator('#menuServicesN')).toBeHidden();
-  await page.evaluate(() => { noteService('octoprint', [{ name: 'Prusa MK3S', error: 'refused' }]); refreshIndexStatus(); });
+  await page.evaluate(() => {
+    const note = noteService;
+    note('octoprint', [{ name: 'Prusa MK3S', error: 'refused' }]);
+    noteService = (slug, list) => { if (slug !== 'octoprint') note(slug, list); }; // the demo's own answer, still on its way, says all is well
+    refreshIndexStatus();
+  });
   await expect(page.locator('#menuServicesN')).toHaveText('1');
   const fix = page.locator('#homeFixes a[href="#s/connections/octoprint"]');
   await expect(fix).toBeVisible();
@@ -175,3 +180,15 @@ for (const [width, language] of [[390, 'en'], [780, 'de'], [820, 'fr'], [1000, '
     }
   });
 }
+
+test('loading the settings reads the sounds and Android\'s charge limit at once', async ({ page }) => {
+  await open(page, '#home');
+  const asked = await page.evaluate(async () => {
+    const calls = [], sounds = refreshSoundRevs, charge = pollCharge;
+    refreshSoundRevs = () => { calls.push('sounds'); return sounds(); };
+    pollCharge = (menuOnly) => { if (menuOnly) calls.push('charge'); return charge(menuOnly); };
+    try { await load(); } finally { refreshSoundRevs = sounds; pollCharge = charge; }
+    return calls;
+  });
+  expect(asked.sort()).toEqual(['charge', 'sounds']);
+});

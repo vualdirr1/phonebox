@@ -83,3 +83,17 @@ test('the question is translated', async ({ page }) => {
   await page.evaluate(() => { cfg.display.language = 'de'; window.PhoneBoxI18n.setLang('de'); loadInfo(); });
   await expect(page.locator('#usbTrustBannerText')).toContainText('Ein Telefon am USB wartet');
 });
+
+for (const [button, list] of [['Trust', 'trustedUsbSerials'], ['Ignore device', 'ignoredDeviceSerials']]) {
+  test(`Undo after ${button} takes back the edits only, never the answer`, async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => { cfg.title = 'an unsaved edit'; changed(); });
+    await page.locator('#usbUntrustedList button', { hasText: button }).click();
+    await expect.poll(() => page.evaluate((k) => cfg[k], list)).toEqual(['STRANGER1']);
+    await page.locator('#undo').click();
+    await expect.poll(() => page.evaluate(() => cfg.title)).not.toBe('an unsaved edit');
+    expect(await page.evaluate((k) => cfg[k], list)).toEqual(['STRANGER1']);
+    await expect(page.locator('#undo')).toBeDisabled();
+    await expect(page.locator('#save')).toBeDisabled();
+  });
+}
