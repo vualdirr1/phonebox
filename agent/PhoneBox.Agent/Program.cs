@@ -140,6 +140,7 @@ builder.Services.AddHostedService(sp => sp.GetRequiredService<IosUsbBridge>());
 builder.Services.AddSingleton<SpotifyControl>();
 builder.Services.AddSingleton<PlexControl>();
 builder.Services.AddSingleton<JellyfinMonitor>();
+builder.Services.AddSingleton<FreeboxMonitor>();
 builder.Services.AddSingleton<ControlDeck>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<ControlDeck>());
 builder.Services.AddSingleton<PushStore>();
@@ -1231,6 +1232,17 @@ app.MapGet("/api/jellyfin/poster", async (string? id, JellyfinMonitor jellyfin, 
 });
 app.MapPost("/api/jellyfin/test", async (JellyfinConfig body, JellyfinMonitor jellyfin, CancellationToken ct) =>
     Results.Json(await jellyfin.Test(body, ct)));
+// Freebox widget: one view of the box (the connection, the devices, the ports...), read only while an enabled page shows it
+// (FreeboxMonitor); never the token, a MAC address or a serial number, and the public addresses only with the widget's option.
+// Connecting the box, its state and forgetting it are for Settings and stay local.
+app.MapGet("/api/isp/freebox", async (string? show, string? history, string? period, FreeboxMonitor freebox, HttpResponse res, CancellationToken ct) =>
+{
+    res.Headers.CacheControl = "no-store";
+    return Results.Json(await freebox.Snapshot(show, history, period, ct));
+});
+app.MapGet("/api/isp/freebox/pair", async (FreeboxMonitor freebox, CancellationToken ct) => Results.Json(await freebox.Pairing(ct)));
+app.MapPost("/api/isp/freebox/pair", async (FreeboxMonitor freebox, CancellationToken ct) => Results.Json(await freebox.Pair(ct)));
+app.MapDelete("/api/isp/freebox/pair", async (FreeboxMonitor freebox, CancellationToken ct) => { await freebox.Disconnect(ct); return Results.Ok(); });
 // Computer time: the totals and top apps one widget shows. The whole list of recorded apps and Clear are for Settings and stay local.
 app.MapGet("/api/computer-time", (string? widget, HttpRequest req, ComputerTime time) =>
 {

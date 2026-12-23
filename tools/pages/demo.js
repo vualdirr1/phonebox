@@ -815,6 +815,28 @@
         jfEpisode(22, 20, 'Harbour Lights', 'Low Water', 2, 6), jfMovie(65, 'Seven Lanterns', 2024), jfMovie(66, 'Copper Sky', 2026)] };
   };
 
+  // Freebox: rates are bytes a second, the line's own speed bits a second, as the box gives them
+  const freeboxDemo = (show, q, ip, at) => {
+    const wave = (s, base, swing) => Math.round(base + swing * (1 + Math.sin(at / 1000 / s)) / 2);
+    const down = wave(9, 14e6, 46e6), up = wave(7, 1.2e6, 5e6);
+    const line = { up: true, state: 'up', rateDown: down, rateUp: up, maxDown: 5e9, maxUp: 9e8 };
+    const device = (name, type, link, d, u, signal = null, extra = {}) => ({ name, type, online: true, seen: at, link, down: d, up: u, bytesDown: (d || 0) * 5200, bytesUp: (u || 0) * 5200, signal, linkRate: link === 'wifi' ? 1200 : null, connected: 18_400, ...extra });
+    if (show === 'connection') return { ...line, type: 'ethernet', media: 'ftth', bytesDown: 812.4e9, bytesUp: 96.1e9, ipv4: ip ? '203.0.113.42' : null, ipv6: ip ? '2001:db8:42::1' : null, fibre: { link: true, signal: true, rx: -17.4, tx: 2.1 } };
+    if (show === 'devices') return { online: 7, total: 9, devices: [device('Living room TV', 'television', 'wifi', wave(9, 9e6, 30e6), 2e5, -52), device('Ada-PC', 'workstation', 'ethernet', wave(5, 2e6, 14e6), 9e5),
+      device('Linus phone', 'smartphone', 'wifi', wave(4, 1e5, 2e6), 6e4, -61), device('Game console', 'vg_console', 'ethernet', 4e5, 3e4), device('Tablet', 'tablet', 'wifi', 0, 0, -70), device('Printer', 'printer', 'wifi', 0, 0, -66), device('NAS', 'nas', 'ethernet', 1200, 5e5),
+      { ...device('Old laptop', 'laptop', null, null, null), online: false, seen: at - 9e6, bytesDown: null, bytesUp: null, linkRate: null, connected: null }, { ...device('Watch', 'watch', null, null, null), online: false, seen: at - 2e8, bytesDown: null, bytesUp: null, linkRate: null, connected: null }] };
+    if (show === 'ports') return { ports: [[1, 2500, 14e6, 9e5, 0, ['Ada-PC']], [2, 1000, 1200, 5e5, 3, ['NAS']], [3, 1000, 4e5, 3e4, 0, ['Game console']], [4, null, null, null, null, []]].map(([id, speed, d, u, errors, devices]) => ({ id, name: null, up: speed != null, speed, half: false, down: d, upload: u, errors, devices })) };
+    if (show === 'wifi') return { enabled: true, bands: [['2d4g', 6, 20, 41, 13, 2, 1], ['5g', 44, 160, 12, 16, 3, 4]].map(([band, channel, width, busy, n, devices, step]) => ({ band, state: 'active', channel, width, busy, devices, networks: ['Maison'], neighbors: 11,
+      usage: Array.from({ length: n }, (_, i) => ({ channel: band === '5g' ? 36 + i * step : 1 + i, busy: (band === '5g' ? 36 + i * step : 1 + i) === channel ? busy : 8 + (i * 29) % 60 })), near: [{ name: 'Neighbour', channel, signal: -71 }, { name: null, channel, signal: -83 }] })) };
+    if (show === 'system') return { model: 'Freebox Pop', firmware: '4.9.6', uptime: 1_912_000, temps: [{ name: 'CPU', value: 58 }, { name: 'Switch', value: 49 }], fans: [{ name: 'Fan', value: 1620 }] };
+    if (show === 'history') {
+      const history = q.get('history') || 'net', period = q.get('period') || 'day', n = 120, span = { hour: 3600e3, day: 86400e3, week: 604800e3 }[period] || 86400e3;
+      const names = { net: ['rate_down', 'rate_up'], ports: ['rx_1', 'tx_1', 'rx_2', 'tx_2'], temp: ['cpum', 'sw'] }[history] || [];
+      return { history, period, times: Array.from({ length: n }, (_, i) => at - span + span * i / (n - 1)), series: names.map((name, k) => ({ name, values: Array.from({ length: n }, (_, i) => history === 'temp' ? 50 + k * -6 + 5 * Math.sin(i / 17) : Math.max(0, (k ? 4e6 : 4e7) * (1 + Math.sin(i / 9 + k)) * (1 + Math.sin(i / 23)) / 2)) })) };
+    }
+    return { ...line, online: 7, uptime: 1_912_000, temp: 58, model: 'Freebox Pop' };
+  };
+
   // Plex: queue item ids are digit strings, and a track carries no cover
   const plexId = (i) => String(9000 + i);
   const plexTrack = (i) => ({ id: plexId(i), name: TRACKS[i][0], artist: TRACKS[i][1] });
@@ -1339,6 +1361,22 @@
       const hue = (parseInt(item.poster.slice(-2), 16) * 47) % 360;
       return new Response(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300"><rect width="200" height="300" fill="hsl(${hue} 45% 32%)"/><circle cx="${40 + hue / 3}" cy="95" r="60" fill="hsl(${hue + 40} 60% 55%)"/><path d="M0 300V210L70 150l60 60 70-50v140z" fill="hsl(${hue} 50% 18%)"/></svg>`,
         { headers: { 'Content-Type': 'image/svg+xml' } });
+    }
+    // Freebox: a made-up box in the shape the agent sends (FreeboxMonitor); only a view that a widget on an enabled page shows
+    if (path === '/api/isp/freebox/pair') {
+      if (method === 'POST') store.set('pb-demo-freebox', 'pending');
+      else if (method === 'DELETE') { store.set('pb-demo-freebox', 'off'); return json({}); }
+      else if (store.get('pb-demo-freebox', 'on') === 'pending') { store.set('pb-demo-freebox', 'on'); return json({ paired: true, state: 'granted', errorKind: null }); }
+      const s = store.get('pb-demo-freebox', 'on');
+      return json({ paired: s === 'on', state: s === 'pending' ? 'pending' : 'none', errorKind: null });
+    }
+    if (path === '/api/isp/freebox') {
+      const c = await config(), show = q.get('show') || 'overview', at = now();
+      const on = shownWidgets(c).filter((w) => w.type === 'freebox' && (w.options?.show || 'overview') === show);
+      const answer = (state, data = null) => json({ state, errorKind: null, at, data });
+      if ((c.isp?.freebox ?? { enabled: true }).enabled !== true || !on.length) return answer('off');
+      if (store.get('pb-demo-freebox', 'on') !== 'on') return answer('setup');
+      return answer('ok', freeboxDemo(show, q, on.some((w) => w.options?.ip === true), at));
     }
     // Website status: the agent's last check of each site (made up; never an address). The third one is down
     if (path === '/api/websites/test' && method === 'POST') return json({ ok: true, code: 200, ms: 84, errorKind: null, fingerprint: null });

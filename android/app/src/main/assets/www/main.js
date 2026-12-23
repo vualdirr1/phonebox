@@ -44,6 +44,7 @@ import './widgets/octoprint.js';
 import './widgets/truenas.js';
 import './widgets/websites.js';
 import './widgets/jellyfin.js';
+import './widgets/isp/widget.js';
 import './widgets/computer-time.js';
 import './widgets/pet.js';
 import './widgets/phoneapps.js';
